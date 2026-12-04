@@ -89,6 +89,26 @@ function safeData(x,d){if(d>12)return false;if(x===null||typeof x==='boolean')re
   if(Array.isArray(x))return x.length<=500&&x.every(v=>safeData(v,d+1));
   const ks=Object.keys(x);if(ks.length>2000)return false;
   return ks.every(k=>!BAD_KEY.has(k)&&SAFE_TXT.test(k)&&safeData(x[k],d+1));}
+/* ---------- Mehrere Spieler auf einem Gerät ----------
+   Liste unter sonnenacker-spieler: [{id, n: Name, b: Bild = Nummer eines Dorfbewohners}].
+   Spieler 1 speichert unter SAVE_BASE (wie vor der Spielerauswahl), alle anderen unter SAVE_BASE-<id>.
+   Wer spielt, steht für diese Sitzung in sessionStorage; beim nächsten Start der App wird neu gefragt,
+   sobald es mehr als einen Spieler gibt. Spieler 1 lässt sich nicht entfernen. */
+const PL_KEY=SAVE_BASE+'-spieler',PL_LAST=SAVE_BASE+'-zuletzt',PL_NOW=SAVE_BASE+'-aktiv',PL_MAX=8;
+const PL_NAME=/^[\p{L}\p{N} .\-]{1,16}$/u;
+function players(){let a=null;try{a=JSON.parse(localStorage.getItem(PL_KEY));}catch(e){}
+  a=(Array.isArray(a)?a:[]).filter(p=>p&&Number.isInteger(p.id)&&p.id>=1&&p.id<1000&&typeof p.n==='string'&&PL_NAME.test(p.n))
+    .map(p=>({id:p.id,n:p.n,b:Number.isInteger(p.b)&&p.b>=0&&p.b<18?p.b:0}));
+  if(!a.some(p=>p.id===1))a.unshift({id:1,n:'Spieler 1',b:0});
+  return a.slice(0,PL_MAX);}
+function savePlayers(a){try{localStorage.setItem(PL_KEY,JSON.stringify(a));}catch(e){}}
+const saveKey=id=>id===1?SAVE_BASE:SAVE_BASE+'-'+id;
+const PID=(()=>{let id=1;try{id=+sessionStorage.getItem(PL_NOW)||+localStorage.getItem(PL_LAST)||1;}catch(e){}return players().some(p=>p.id===id)?id:1;})();
+const SAVE=saveKey(PID);
+const me=()=>players().find(p=>p.id===PID);
+function mustChoose(){try{return players().length>1&&!sessionStorage.getItem(PL_NOW);}catch(e){return false;}}
+function markPlayer(id){try{sessionStorage.setItem(PL_NOW,id);localStorage.setItem(PL_LAST,id);}catch(e){}}
+
 /* Gibt {s} zurück oder {err:'kaputt'|'unsicher'|'neuer'} */
 function upgrade(s){
   if(!s||typeof s!=='object'||Array.isArray(s)||!s.tiles||typeof s.tiles!=='object'||typeof s.v!=='number')return{err:'kaputt'};
@@ -108,7 +128,7 @@ function takeOver(c){const r=upgrade(c);if(r.err)return r.err;const old=S;
 
 /* Speichern. Konnte ein vorhandener Stand nicht gelesen werden, wird nie darübergeschrieben. */
 let saveBlocked=false,loadProblem=null;
-function loadLocal(){let j=null;try{j=localStorage.getItem(SAVE)||localStorage.getItem(OLD_SAVE);}catch(e){return null;}if(!j)return null;
+function loadLocal(){let j=null;try{j=localStorage.getItem(SAVE)||(PID===1?localStorage.getItem(OLD_SAVE):null);}catch(e){return null;}if(!j)return null;
   const r=upgrade(parseSave(j));if(!r.err)return r.s;
   keepRaw(j);saveBlocked=true;loadProblem=r.err;return null;}
 /* Unlesbaren Stand unter eigenem Schlüssel aufheben, ohne frühere Sicherungen zu überschreiben */

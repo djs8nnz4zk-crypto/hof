@@ -9,7 +9,7 @@ const cssSrc=id=>new URL(src(id),document.baseURI).href;
 const COIN=()=>ASSETS.has('muenze')?'<img class="cn" src="'+src('muenze')+'" alt="Münzen">':'<span class="coin cn"></span>';
 
 /* ---------- Spieldaten ---------- */
-const MIN=60000, COLS=8, MAXQ=9, MAXFEED=3, MAXORD=6, MAXANI=6, SAVE='sonnenacker';
+const MIN=60000, COLS=8, MAXQ=9, MAXFEED=3, MAXORD=6, MAXANI=6, SAVE_BASE='sonnenacker';
 /* Früherer Speicher-Schlüssel (vor Dezember 2026): Stände von dort werden einmal übernommen */
 const OLD_SAVE='hannas-hof-v1';
 const CROPS={

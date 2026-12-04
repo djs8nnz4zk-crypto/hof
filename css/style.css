@@ -173,3 +173,12 @@ p{margin:0}
 #toast.on{opacity:1}
 #upd{display:none;position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:40;background:var(--ok);color:#fff;font-weight:700;border-radius:14px;padding:10px 16px;border-bottom:4px solid #2c7429;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:90%}
 #upd.on{display:block}
+
+/* Spielerauswahl */
+.players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 12px}
+.players .pl{background:#fff;border:3px solid #ecd9a6;border-radius:16px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit;color:inherit;min-width:0;overflow-wrap:anywhere}
+.players .pl .ic{width:64px;height:64px}
+.players .pl.on{border-color:var(--ok);background:#eaf7dc}
+.players.small{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.players.small .pl{padding:4px 2px;border-width:2px}
+.players.small .pl .ic{width:40px;height:40px}

@@ -75,7 +75,9 @@ function openShop(){shopPick=null;shopSel=null;openSheet(SHOP.n,()=>{const o=S.t
 function openHouse(){resetArm=false;openSheet('Dein Wohnhaus',()=>{const z=S.st||{},d=z.seit?new Date(z.seit).toLocaleDateString('de-DE'):'heute';
   const row=(a,b)=>`<div class="row"><div class="tx">${a}</div><b>${b}</b></div>`;
   const lb=S.lastBackup?new Date(S.lastBackup).toLocaleDateString('de-DE'):'noch keine';
-  return'<p><b>Deine Hofstatistik</b></p>'+row('Level',S.level)+row('Münzen verdient',z.muenzen||0)+row('Aufträge erledigt',z.auftraege||0)+row('Ernten eingebracht',z.ernten||0)+row('Produkte eingesammelt',z.produkte||0)+row('Kisten im Hofladen verkauft',z.verkauft||0)+row('Hindernisse weggeräumt',z.geraeumt||0)+row('Hof besteht seit',d)+
+  const p=me(),many=players().length>1;
+  return`<div class="row">${ic('npc'+p.b)}<div class="tx"><b>${many?'Hof von '+p.n:p.n}</b><small>${many?players().length+' Spieler auf diesem Gerät':'Hier können auch andere mit eigenem Hof spielen'}</small></div><button class="btn sec" data-a="players">Spieler</button></div>`+
+  '<p><b>Deine Hofstatistik</b></p>'+row('Level',S.level)+row('Münzen verdient',z.muenzen||0)+row('Aufträge erledigt',z.auftraege||0)+row('Ernten eingebracht',z.ernten||0)+row('Produkte eingesammelt',z.produkte||0)+row('Kisten im Hofladen verkauft',z.verkauft||0)+row('Hindernisse weggeräumt',z.geraeumt||0)+row('Hof besteht seit',d)+
   `<p><b>Sicherung</b></p>${row('Letzte Sicherung',lb)}<p class="hint">${storeHint()}</p>
   <div class="acts"><button class="btn" data-a="backup">Sicherung speichern</button><button class="btn sec" data-a="restore">Sicherung laden</button></div>
   <p><b>Mehr</b></p><div class="acts"><button class="btn" data-a="help">So geht das Spiel</button><button class="btn" data-a="playmenu">Spielzeit einstellen</button><button class="btn sec" data-a="transfer">Spielstand übertragen</button><button class="btn sec" data-a="move">Haus umstellen</button><button class="btn red" data-a="reset">${resetArm?'Wirklich alles löschen?':'Neu anfangen'}</button></div>`;});}
@@ -91,7 +93,7 @@ const day=t=>new Date(t).toISOString().slice(0,10);
 async function shareFile(name,text){const f=new File([text],name,{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return true;}catch(e){if(e&&e.name==='AbortError')return false;}}
   const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);return true;}
-async function backupNow(){S.lastBackup=now();const ok=await shareFile('sonnenacker-'+day(now())+'.json',JSON.stringify(S));
+async function backupNow(){S.lastBackup=now();const ok=await shareFile(fileBase()+day(now())+'.json',JSON.stringify(S));
   if(ok){save(true);toast('Sicherung erstellt');}else delete S.lastBackup;drawSheet();}
 /* Datei wählen → Vorschau → erst nach Bestätigung laden */
 let pendingLoad=null;
@@ -105,7 +107,26 @@ function loadFrom(c){const err=takeOver(c);if(err){toast(err==='neuer'?'Dieser S
   if(loadProblem){saveBlocked=false;loadProblem=null;}tool=null;moveSrc=null;closeSheet();save(true);toast('Spielstand geladen');return true;}
 function openLoadProblem(){openSheet('Gespeicherter Hof nicht geladen',()=>`<p>${loadProblem==='neuer'?'Dein Hof wurde mit einer neueren Fassung des Spiels gespeichert. Wahrscheinlich ist hier noch eine alte Fassung geladen.':'Dein gespeicherter Hof konnte nicht gelesen werden.'}</p>
   <p>Er ist nicht verloren: Er bleibt im Speicher aufgehoben, und solange du nichts anderes wählst, wird nichts überschrieben.</p>
-  <div class="acts"><button class="btn" data-a="reload">Neu laden</button><button class="btn sec" data-a="rawsave">Alten Stand als Datei sichern</button><button class="btn red" data-a="unblock">Neu anfangen</button></div>`,true,true);$('#sheet').classList.add('nox');}
+  <div class="acts"><button class="btn" data-a="reload">Neu laden</button><button class="btn sec" data-a="rawsave">Alten Stand als Datei sichern</button><button class="btn red" data-a="unblock">Neu anfangen</button>${players().length>1?'<button class="btn sec" data-a="plchoose">Anderer Spieler</button>':''}</div>`,true,true);$('#sheet').classList.add('nox');}
+/* ---------- Spieler ---------- */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+/* Dateiname der Sicherung, bei mehreren Spielern mit Namen */
+const fileBase=()=>'sonnenacker-'+(players().length>1?me().n.replace(/[^\p{L}\p{N}-]+/gu,'_')+'-':'');
+let plForm=null,plDel=null;
+/* start=true: Auswahl beim Start, muss beantwortet werden */
+function openPlayers(start){plDel=null;$('#sheet').classList.toggle('nox',!!start);openSheet(start?'Wer spielt?':'Spieler',()=>{const ps=players();
+  let h='<div class="players">'+ps.map(p=>`<button class="pl ${p.id===PID?'on':''}" data-a="plpick" data-v="${p.id}">${ic('npc'+p.b)}<b>${p.n}</b></button>`).join('')+'</div>';
+  if(!start){h+='<p class="hint">Jeder Spieler hat seinen eigenen Hof und seine eigene Sicherung. Gibt es mehr als einen Spieler, fragt das Spiel beim Start, wer spielt.</p><div class="acts">';
+    if(ps.length<PL_MAX)h+='<button class="btn" data-a="plnew">Neuer Spieler</button>';
+    h+='<button class="btn sec" data-a="pledit">Meinen Namen und mein Bild ändern</button></div>';
+    const others=ps.filter(p=>p.id!==1&&p.id!==PID);
+    if(others.length)h+='<p><b>Spieler entfernen</b></p><div class="acts">'+others.map(p=>`<button class="btn red" data-a="pldel" data-v="${p.id}">${plDel===p.id?'Wirklich? Der Hof von '+p.n+' wird gelöscht.':p.n+' entfernen'}</button>`).join('')+'</div>';}
+  return h;},!!start,!!start);}
+function openPlayerForm(id){const p=id?players().find(x=>x.id===id):null;plForm={id:id||0,n:p?p.n:'',b:p?p.b:Math.floor(Math.random()*18)};$('#sheet').classList.remove('nox');
+  openSheet(id?'Name und Bild':'Neuer Spieler',()=>{let h=`<p><b>Name</b></p><input id="plName" maxlength="16" autocomplete="off" value="${esc(plForm.n)}" style="width:100%;font:inherit;font-size:18px;padding:8px;border-radius:10px;border:2px solid #ecd9a6">
+    <p><b>Bild</b></p><div class="players small">`;
+    for(let i=0;i<18;i++)h+=`<button class="pl ${plForm.b===i?'on':''}" data-a="plpic" data-v="${i}">${ic('npc'+i)}</button>`;
+    return h+`</div><p class="hint">Erlaubt sind Buchstaben, Ziffern, Leerzeichen, Punkt und Bindestrich.</p><div class="acts"><button class="btn" data-a="plsave">${id?'Speichern':'Anlegen und losspielen'}</button><button class="btn sec" data-a="players">Abbrechen</button></div>`;},true);}
 function openInstall(){openSheet('Als App auf den Home-Bildschirm',()=>`<p>Damit dein Hof sicher gespeichert bleibt, installiere das Spiel einmal:</p>
   <p>1. Unten in Safari auf <b>Teilen</b> tippen (Quadrat mit Pfeil).<br>2. <b>Zum Home-Bildschirm</b> wählen und hinzufügen.<br>3. Das Spiel ab jetzt <b>nur noch über das neue Symbol</b> öffnen.</p>
   <p class="hint">Im Safari-Tab und in der App hat das Spiel getrennte Spielstände. Im Safari-Tab kann iOS den Hof nach 7 Tagen ohne Besuch löschen.</p>
@@ -132,7 +153,8 @@ function openHelp(){openSheet('So geht das Spiel',()=>`
   <p><b>Dorfleute:</b> laufen nur auf Wegen. Führt ein Weg vom linken Rand bis an den Hofladen, holen sie ihre Einkäufe dort ab.</p>
   <p><b>Spielzeit:</b> Im Wohnhaus kannst du einstellen, wie lange du spielen möchtest. Oben läuft dann eine Uhr mit.</p>
   <p><b>Kein Druck:</b> nichts verdirbt, nichts läuft ab.</p>
-  <p><b>Sicherung:</b> Dein Hof liegt nur auf diesem Gerät. Im Wohnhaus kannst du ihn als Datei sichern und wieder laden.</p>`);}
+  <p><b>Sicherung:</b> Dein Hof liegt nur auf diesem Gerät. Im Wohnhaus kannst du ihn als Datei sichern und wieder laden.</p>
+  <p><b>Mehrere Spieler:</b> Im Wohnhaus unter „Spieler“ bekommt jeder seinen eigenen Hof. Dann fragt das Spiel beim Start, wer spielt.</p>`);}
 function openWelcome(){openSheet('Willkommen auf deinem Hof',()=>'<p>Du startest mit sechs Feldern, einer Scheune und der Auftragstafel. Alles Weitere kaufst du dir über <b>Bauen</b>.</p><p>Hilfe und deine Statistik findest du im <b>Wohnhaus</b> am Ende des Wegs.</p><div class="acts"><button class="btn" data-a="close">Los geht es</button></div>');}
 function openLevel(){openSheet('Level '+S.level,()=>{let n=S.level+1,u=unlocksAt(n);while(!u.length&&n<30){n++;u=unlocksAt(n);}
   return`<p>Dir fehlen noch <b>${xpNeed(S.level)-S.xp} Erfahrung</b> bis Level ${S.level+1}.</p><p class="hint">Erfahrung gibt es fürs Ernten, Einsammeln und Wegräumen, am meisten für erledigte Aufträge. Zum Aufstieg gibt es ${20*(S.level+1)} Münzen.</p>`+
@@ -194,8 +216,25 @@ const ACT={
   restore(){fileIn.click();},
   restoreGo(){if(pendingLoad){const c=pendingLoad;pendingLoad=null;loadFrom(c);}},
   reload(){location.reload();},
-  rawsave(){let j=null;try{j=localStorage.getItem(SAVE+'-gesichert')||localStorage.getItem(OLD_SAVE+'-gesichert')||localStorage.getItem(SAVE)||localStorage.getItem(OLD_SAVE);}catch(e){}if(j)shareFile('sonnenacker-alt-'+day(now())+'.json',j);},
+  rawsave(){let j=null;try{j=localStorage.getItem(SAVE+'-gesichert')||(PID===1&&localStorage.getItem(OLD_SAVE+'-gesichert'))||localStorage.getItem(SAVE)||(PID===1&&localStorage.getItem(OLD_SAVE));}catch(e){}if(j)shareFile(fileBase()+'alt-'+day(now())+'.json',j);},
   unblock(){saveBlocked=false;loadProblem=null;$('#sheet').classList.remove('nox');closeSheet();save(true);render();if(S.fresh)openWelcome();},
+  players(){openPlayers(false);},
+  plchoose(){openPlayers(true);},
+  plpick(v){const id=+v;markPlayer(id);if(id===PID){if(loadProblem){openLoadProblem();return;}$('#sheet').classList.remove('nox');closeSheet();if(S.fresh)openWelcome();return;}
+    if(!S.fresh)saveLocal();location.reload();},
+  plnew(){openPlayerForm(0);},
+  pledit(){openPlayerForm(PID);},
+  plpic(v){plForm.n=$('#plName').value;plForm.b=+v;drawSheet();},
+  plsave(){const n=$('#plName').value.trim().replace(/\s+/g,' ');if(!PL_NAME.test(n)){toast('Bitte einen Namen mit höchstens 16 Zeichen eingeben.');return;}
+    const ps=players();if(ps.some(p=>p.n.toLowerCase()===n.toLowerCase()&&p.id!==plForm.id)){toast('Diesen Namen gibt es schon.');return;}
+    if(plForm.id){const p=ps.find(x=>x.id===plForm.id);p.n=n;p.b=plForm.b;savePlayers(ps);openPlayers(false);return;}
+    if(ps.length>=PL_MAX)return;const id=Math.max(...ps.map(p=>p.id))+1;
+    /* Reste eines früher entfernten Spielers mit derselben Nummer beiseitelegen, damit der neue Hof leer beginnt */
+    try{const old=localStorage.getItem(saveKey(id));if(old){localStorage.setItem(saveKey(id)+'-entfernt',old);localStorage.removeItem(saveKey(id));}}catch(e){}
+    ps.push({id,n,b:plForm.b});savePlayers(ps);markPlayer(id);if(!S.fresh)saveLocal();location.reload();},
+  pldel(v){const id=+v;if(id===1||id===PID)return;if(plDel!==id){plDel=id;drawSheet();return;}
+    try{const k=saveKey(id),j=localStorage.getItem(k);if(j)localStorage.setItem(k+'-entfernt',j);localStorage.removeItem(k);}catch(e){}
+    savePlayers(players().filter(p=>p.id!==id));plDel=null;toast('Spieler entfernt');drawSheet();},
   reset(){if(!resetArm){resetArm=true;drawSheet();return;}S=newGame();delete S.fresh;adopt();tool=null;moveSrc=null;closeSheet();save(true);buildMap();render();}
 };
 $('#sheetBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;tickAll();ACT[b.dataset.a](b.dataset.v);});
