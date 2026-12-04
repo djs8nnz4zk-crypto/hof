@@ -8,7 +8,7 @@ const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 function ic(id,cls){return ASSETS.has(id)?`<img class="ic ${cls||''}" src="${src(id)}" alt="">`:`<span class="ic em ${cls||''}">${EM[id]||'❔'}</span>`;}
 function fmt(ms){if(ms<=0)return'fertig';const s=Math.ceil(ms/1000);if(s<60)return s+' s';const m=Math.ceil(s/60);if(m<60)return m+' min';const h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+String(r).padStart(2,'0'):'');}
 function dur(min){if(min<60)return min+' min';const h=Math.floor(min/60),r=min%60;return h+' h'+(r?' '+r+' min':'');}
-const xpNeed=l=>Math.round(20*Math.pow(l,1.6));
+const xpNeed=l=>Math.round(XP_F*Math.pow(l,XP_E));
 const rowsFor=l=>Math.min(22,10+Math.floor((l-1)/2));
 const have=id=>S.items[id]||0;
 function add(id,n){S.items[id]=have(id)+n;if(S.items[id]<=0)delete S.items[id];}
@@ -31,7 +31,17 @@ function newGame(){
   for(const k of['0,6','1,6','2,6','0,7','1,7','2,7'])t[k]={t:'field',crop:null,end:0};
   return{v:1,map:2,b:{y0:0,y1:10,x1:COLS},genRows:8,topGen:1,fresh:true,coins:50,xp:0,level:1,items:{},tiles:t,orders:[],st:{seit:now()},savedAt:0};
 }
-const inc=(k,n)=>{if(!S.st)S.st={seit:now()};S.st[k]=(S.st[k]||0)+(n==null?1:n);};
+const inc=(k,n)=>{if(!S.st)S.st={seit:now()};S.st[k]=(S.st[k]||0)+(n==null?1:n);if(k==='muenzen')dayAdd(1,n);};
+/* Erfahrung und Münzen je Kalendertag (S.st.tag['2026-12-04']=[Erfahrung, Münzen]), die letzten 60 Spieltage.
+   Grundlage, um die Erfahrungskurve nach echtem Spielen einzustellen. */
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function dayAdd(i,n){if(!S.st)S.st={seit:now()};const t=S.st.tag&&typeof S.st.tag==='object'&&!Array.isArray(S.st.tag)?S.st.tag:(S.st.tag={}),k=dayKey();
+  if(!Array.isArray(t[k])){t[k]=[0,0];const ks=Object.keys(t).sort();while(ks.length>60)delete t[ks.shift()];}t[k][i]=(+t[k][i]||0)+(+n||0);}
+/* Ist etwas freigeschaltet? Level erreicht oder aus der Zeit vor dem Levelplan schon frei (S.frei).
+   Schlüssel: Pflanze = id, Tiere a_, Bäume t_, Gebäude m_, Rezepte r_ */
+function newLv(k){const[p,id]=k.includes('_')?[k.slice(0,2),k.slice(2)]:['',k];
+  const o=p==='a_'?ANIMALS[id]:p==='t_'?TREES[id]:p==='m_'?MACH[id]:p==='r_'?REC[id]:CROPS[id];return o?o.lv:999;}
+const unlocked=(lv,k,s=S)=>lv<=s.level||!!(s.frei&&s.frei[k]);
 /* Größen in Feldern: Scheune 3×2, Gebäude, Ställe, Hofladen, Wohnhaus und Auftragstafel 2×2, alles andere 1×1 */
 const DIM=o=>o.t==='barn'?[3,2]:(o.t==='m'||o.t==='pen'||o.t==='shop'||o.t==='house'||(o.t==='obs'&&OBS[o.kind].big))?[2,2]:[1,1];
 function occMap(skip){const m={};for(const k in S.tiles){if(k===skip)continue;const[x,y]=k.split(',').map(Number),[w,h]=DIM(S.tiles[k]);for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)m[(x+dx)+','+(y+dy)]=k;}return m;}
@@ -85,11 +95,16 @@ function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.l
      (Einmal umbenannt: OLD_SAVE wird gelesen, solange unter SAVE noch nichts liegt, und bleibt als Kopie liegen.)
    - Ändert sich das Format, SAVE_V erhöhen und in MIGR einen Schritt von der alten Fassung eintragen.
    - IDs in data.js (Pflanzen, Waren, Gebäude …) nie umbenennen oder löschen, ohne einen MIGR-Schritt. */
-const SAVE_V=2;
+const SAVE_V=3;
+/* Freischalt-Level bis November 2026 (vor dem Levelplan), nur für MIGR 2 → 3 */
+const OLD_LV='weizen:1 mais:1 karotte:3 soja:5 zuckerrohr:7 kuerbis:9 kartoffel:11 erdbeere:13 tomate:15 a_huhn:1 a_kuh:4 a_schwein:8 a_schaf:12 a_ziege:16 t_apfel:6 t_kirsche:9 t_birne:12 t_pflaume:14 t_kakao:17 m_muehle:1 m_baeckerei:2 m_molkerei:5 m_zuckermuehle:7 m_popcorn:9 m_grill:10 m_kuchenofen:12 m_webstuhl:14 m_saftpresse:16 m_einkochen:8 m_schoko:18 r_hfutter:1 r_kfutter:4 r_sfutter:8 r_schfutter:12 r_zfutter:16 r_brot:2 r_maisbrot:6 r_sahne:5 r_butter:6 r_kaese:8 r_zkaese:17 r_zucker:7 r_sirup:10 r_keks:10 r_popcorn:9 r_bpopcorn:11 r_spiegelei:10 r_ofenkartoffel:11 r_kkuchen:12 r_kukuchen:13 r_schal:14 r_pullover:15 r_ksaft:16 r_tsaft:16 r_esaft:17 r_marmelade:13 r_muffin:8 r_apfelkuchen:9 r_kirschkuchen:11 r_schokomuffin:17 r_schokokuchen:18 r_apfelmus:8 r_kuerbissuppe:9 r_kirschmarmelade:10 r_kartoffeleintopf:11 r_birnenglas:12 r_pflaumenmus:14 r_schokomilch:17 r_schokolade:18 r_pralinen:19 r_bohneneintopf:15';
 const MIGR={
   /* 1 → 2: Futter im Trog war eine Zahl; jetzt merkt sich jede Portion, für wie viele Tiere sie reicht */
   1:s=>{for(const k in s.tiles){const o=s.tiles[k];if(o&&o.t==='pen'&&!Array.isArray(o.fed)){
-    const f=Math.max(0,Math.min(MAXFEED,Math.floor(Number(o.fed)||0)));o.fed=Array(f).fill(o.n);}}}
+    const f=Math.max(0,Math.min(MAXFEED,Math.floor(Number(o.fed)||0)));o.fed=Array(f).fill(o.n);}}},
+  /* 2 → 3: Der Levelplan schiebt vieles auf spätere Level. Was der Hof schon freigeschaltet hatte, bleibt frei (s.frei). */
+  2:s=>{const L=Number(s.level)||1,f={};for(const x of OLD_LV.split(' ')){const[k,v]=x.split(':');if(+v<=L&&!unlocked(newLv(k),k,{level:L}))f[k]=1;}
+    if(Object.keys(f).length)s.frei=f;}
 };
 /* Spielstände enthalten nur Zahlen, Wahrheitswerte, null und kurze Texte aus Buchstaben, Ziffern und
    wenigen Satzzeichen. Alles andere (z. B. spitze Klammern) wird abgelehnt: so kann ein präparierter
@@ -164,26 +179,31 @@ function nextStage(o){const u=UPG[upgKey(o)],s=stage(o);if(!u||s>=3)return null;
 const prodMin=(o,m)=>Math.max(1,Math.round(m*UPG_SPEED[stage(o)]));
 function tickPen(o,t){const d=prodMin(o,ANIMALS[o.animal].t)*MIN;let ch=false;while(o.fed.length&&t>=o.end){o.ready+=o.fed.shift();o.end+=d;ch=true;}return ch;}
 function tickMach(o,t){let ch=false;while(o.queue.length&&t>=o.end){const r=o.queue.shift();o.done[r]=(o.done[r]||0)+REC[r].q;if(o.queue.length)o.end+=prodMin(o,REC[o.queue[0]].t)*MIN;ch=true;}return ch;}
-function orderable(){const own={};for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')own['a_'+o.animal]=1;else if(o.t==='m')own['m_'+o.kind]=1;else if(o.t==='tree')own['t_'+o.kind]=1;}
-  const a=[];for(const k in CROPS)if(CROPS[k].lv<=S.level)a.push([k,'c']);
+function orderable(){/* nur Freigeschaltetes, Waren aus Gebäuden nur, wenn das Gebäude steht */
+  const own={};for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')own['a_'+o.animal]=1;else if(o.t==='m')own['m_'+o.kind]=1;else if(o.t==='tree')own['t_'+o.kind]=1;}
+  const a=[];for(const k in CROPS)if(unlocked(CROPS[k].lv,k))a.push([k,'c']);
   for(const k in ANIMALS)if(own['a_'+k])a.push([ANIMALS[k].out,'g']);
   for(const k in TREES)if(own['t_'+k])a.push([k,'g']);
-  for(const k in REC)if(REC[k].lv<=S.level&&!REC[k].feed&&own['m_'+REC[k].m]&&Object.keys(REC[k].in).every(i=>CROPS[i]||a.some(x=>x[0]===i)))a.push([k,'p']);return a;}
+  for(const k in REC)if(unlocked(REC[k].lv,'r_'+k)&&!REC[k].feed&&own['m_'+REC[k].m]&&Object.keys(REC[k].in).every(i=>CROPS[i]||a.some(x=>x[0]===i)))a.push([k,'p']);return a;}
 function makeOrder(){const pool=orderable();const r=Math.random();let cnt=r<.5?1:r<.85?2:3;cnt=Math.min(cnt,pool.length);
   const need={};let total=0;while(Object.keys(need).length<cnt){const[p,ty]=pool[rnd(0,pool.length-1)];if(need[p])continue;
     const q=ty==='c'?rnd(4,10):ty==='g'?rnd(2,5):rnd(1,3);need[p]=q;total+=q*ITEM[p].v;}
-  const coins=Math.round(total*1.3)+3;return{need,coins,xp:Math.round(coins*.4)+2};}
+  const coins=Math.round(total*1.3)+3;return{need,coins,xp:Math.round(coins*ORDER_XP)+2};}
 function tickOrders(t){let ch=false;S.orders.forEach((o,i)=>{if(o.next!=null&&t>=o.next){S.orders[i]=makeOrder();ch=true;}});return ch;}
 function tickAll(){const t=now();let ch=false;if(S.job&&t>=S.job.end){const o=S.tiles[S.job.k];if(o&&o.t==='obs')o.done=1;S.job=null;ch=true;}for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')ch=tickPen(o,t)||ch;else if(o.t==='m')ch=tickMach(o,t)||ch;}
   ch=tickOrders(t)||ch;return ch;}
 
 /* ---------- Level ---------- */
-function unlocksAt(l){const a=[];for(const k in CROPS)if(CROPS[k].lv===l)a.push([k,CROPS[k].n]);
-  for(const k in ANIMALS)if(ANIMALS[k].lv===l)a.push([k,ANIMALS[k].pen]);
-  for(const k in TREES)if(TREES[k].lv===l)a.push([k+'_bf',TREES[k].tn]);
-  for(const k in MACH)if(MACH[k].lv===l)a.push(['m_'+k,MACH[k].n]);
-  for(const k in REC)if(REC[k].lv===l&&MACH[REC[k].m].lv<l)a.push([k,REC[k].n]);return a;}
-function addXp(n){S.xp+=n;let ups=[];while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;S.coins+=20*S.level;ups.push(S.level);}
+/* Was mit Level l neu dazukommt (ohne das, was der Hof schon vor dem Levelplan hatte) */
+function unlocksAt(l){const a=[],fr=k=>!!(S.frei&&S.frei[k]);for(const k in CROPS)if(CROPS[k].lv===l&&!fr(k))a.push([k,CROPS[k].n]);
+  for(const k in ANIMALS)if(ANIMALS[k].lv===l&&!fr('a_'+k))a.push([k,ANIMALS[k].pen]);
+  for(const k in TREES)if(TREES[k].lv===l&&!fr('t_'+k))a.push([k+'_bf',TREES[k].tn]);
+  for(const k in MACH)if(MACH[k].lv===l&&!fr('m_'+k))a.push(['m_'+k,MACH[k].n]);
+  for(const k in REC)if(REC[k].lv===l&&MACH[REC[k].m].lv<l&&!fr('r_'+k))a.push([k,REC[k].n]);
+  for(const k in UPG)UPG[k].forEach((v,i)=>{if(v!==l)return;const id=k.slice(2),pen=k[0]==='a';
+    a.push([(pen?'gatter_'+id:'m_'+id)+'_'+(i+2),(pen?ANIMALS[id].pen:MACH[id].n)+': Stufe '+(i+2)]);});
+  return a;}
+function addXp(n){S.xp+=n;dayAdd(0,n);let ups=[];while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;S.coins+=20*S.level;ups.push(S.level);}
   if(ups.length){const l=ups[ups.length-1];let u=[];for(const x of ups)u=u.concat(unlocksAt(x));const bonus=ups.reduce((s,x)=>s+20*x,0);
     setTimeout(()=>openSheet('Level '+l+' erreicht',()=>`<p>Glückwunsch! Du bekommst <b>${bonus} Münzen</b>.</p>`+
       (u.length?`<p><b>Neu für dich:</b></p><div class="grid">${u.map(x=>`<div class="cell">${ic(x[0])}${x[1]}</div>`).join('')}</div>`:'')+

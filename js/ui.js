@@ -15,18 +15,18 @@ let buildCat='land';
 const BUILD_CATS=[['land','Felder'],['tiere','Tiere'],['baeume','Bäume'],['gebaeude','Gebäude']];
 function openBuild(){openSheet('Bauen',()=>{
   let h='<div class="seg">'+BUILD_CATS.map(([k,n])=>`<button class="${buildCat===k?'on':''}" data-a="bcat" data-v="${k}">${n}</button>`).join('')+'</div>';
-  const row=(id,name,sub,cost,lv,act)=>{const lock=lv>S.level;return`<div class="row" ${lock?'style="opacity:.55"':''}>${ic(id)}<div class="tx"><b>${name}</b><small>${lock?'ab Level '+lv:sub}</small></div>${lock?'':`<button class="btn ${S.coins<cost?'off':''}" data-a="build" data-v="${act}">${cost} Münzen</button>`}</div>`;};
+  const row=(id,name,sub,cost,lv,act,key)=>{const lock=!unlocked(lv,key);return`<div class="row" ${lock?'style="opacity:.55"':''}>${ic(id)}<div class="tx"><b>${name}</b><small>${lock?'ab Level '+lv:sub}</small></div>${lock?'':`<button class="btn ${S.coins<cost?'off':''}" data-a="build" data-v="${act}">${cost} Münzen</button>`}</div>`;};
   if(buildCat==='land'){h+=row('weizen','Feld','Zum Säen und Ernten',fieldCost(),1,'field');
     h+=row('weg','Weg','Zum Gestalten, zum Beispiel zum Hofladen',PATHC,1,'path');
     h+='<p class="hint">Mehr Land kaufst du über die Plus-Knöpfe am Rand des Hofs.</p>';}
-  if(buildCat==='tiere')for(const k in ANIMALS){const a=ANIMALS[k];h+=row(k,a.pen,'Gatter mit 2 Tieren, Platz für '+MAXANI+'. Liefert '+ITEM[a.out].n,a.pc,a.lv,'pen:'+k);}
-  if(buildCat==='baeume')for(const k in TREES){const T=TREES[k];h+=row(k+'_bf',T.tn,'Trägt alle '+dur(T.t)+' 3 '+T.n+', immer wieder',T.c,T.lv,'tree:'+k);}
-  if(buildCat==='gebaeude'){h+=row('m_laden',SHOP.n,'Regal füllen, das Dorf kauft ein',SHOP.c,SHOP.lv,'shop');
-    for(const k in MACH){const m=MACH[k];const rs=Object.keys(REC).filter(r=>REC[r].m===k).map(r=>REC[r].n).slice(0,3).join(', ');h+=row('m_'+k,m.n,rs,m.c,m.lv,'m:'+k);}}
+  if(buildCat==='tiere')for(const k in ANIMALS){const a=ANIMALS[k];h+=row(k,a.pen,'Gatter mit 2 Tieren, Platz für '+MAXANI+'. Liefert '+ITEM[a.out].n,a.pc,a.lv,'pen:'+k,'a_'+k);}
+  if(buildCat==='baeume')for(const k in TREES){const T=TREES[k];h+=row(k+'_bf',T.tn,'Trägt alle '+dur(T.t)+' 3 '+T.n+', immer wieder',T.c,T.lv,'tree:'+k,'t_'+k);}
+  if(buildCat==='gebaeude'){h+=row('m_laden',SHOP.n,'Regal füllen, das Dorf kauft ein',SHOP.c,SHOP.lv,'shop','laden');
+    for(const k of Object.keys(MACH).sort((x,y)=>MACH[x].lv-MACH[y].lv)){const m=MACH[k];const rs=Object.keys(REC).filter(r=>REC[r].m===k).map(r=>REC[r].n).slice(0,3).join(', ');h+=row('m_'+k,m.n,rs,m.c,m.lv,'m:'+k,'m_'+k);}}
   if(buildCat!=='land')h+='<p class="hint">Gatter und Gebäude brauchen 2×2 freie Felder. Umstellen geht später jederzeit.</p>';
   return h;});}
 function openCrops(){openSheet('Was säen?',()=>{
-  let h='<div class="grid">';for(const k in CROPS){const c=CROPS[k],lock=c.lv>S.level;
+  let h='<div class="grid">';for(const k in CROPS){const c=CROPS[k],lock=!unlocked(c.lv,k);
     h+=`<button class="cell ${lock?'lock':''}" data-a="${lock?'locked':'plant'}" data-v="${k}">${ic(k)}${c.n}<b>${lock?'Level '+c.lv:dur(c.t)}</b></button>`;}
   return h+`</div><p class="hint">Jedes Feld bringt 2 Stück. Nichts verdirbt, die Ernte wartet auf dich.</p><div class="acts"><button class="btn sec" data-a="move">Feld umstellen</button></div>`;});}
 function openPen(){const o0=S.tiles[cur];openSheet(ANIMALS[o0.animal].pen,()=>{const o=S.tiles[cur],a=ANIMALS[o.animal],t=now();
@@ -42,7 +42,7 @@ function openMach(){const o0=S.tiles[cur];openSheet(MACH[o0.kind].n,()=>{const o
   let h='<div class="q">';for(let i=0;i<MAXQ;i++){const r=o.queue[i];h+=`<span class="${r?'f':''}">${r?ic(r):''}</span>`;}
   h+=`</div><p>${o.queue.length?'In Arbeit: <b>'+ITEM[o.queue[0]].n+'</b>, fertig in '+fmt(o.end-t)+' · '+o.queue.length+' von '+MAXQ+' Plätzen belegt':'Die Maschine ist frei. Du kannst bis zu '+MAXQ+' Aufträge einreihen.'}</p>`;
   const dn=Object.keys(o.done);if(dn.length)h+=`<div class="acts"><button class="btn" data-a="cmach">Einsammeln: ${dn.map(r=>o.done[r]+'× '+ITEM[r].n).join(', ')}</button></div>`;
-  for(const k in REC){const r=REC[k];if(r.m!==o.kind)continue;const lock=r.lv>S.level;
+  for(const k in REC){const r=REC[k];if(r.m!==o.kind)continue;const lock=!unlocked(r.lv,'r_'+k);
     h+=`<div class="row" ${lock?'style="opacity:.55"':''}>${ic(k)}<div class="tx"><b>${r.q>1?r.q+'× ':''}${r.n} · ${dur(prodMin(o,r.t))}</b><small>${lock?'ab Level '+r.lv:needs(r.in)}</small></div>${lock?'':`<button class="btn ${can(r.in)&&o.queue.length<MAXQ?'':'off'}" data-a="make" data-v="${k}">Los</button>`}</div>`;}
   return h+`<div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>`+upgRow(o);});}
 /* Ausbau: eine ruhige Zeile unten im Fenster von Gebäude oder Gatter */
@@ -60,12 +60,12 @@ function openOrders(){ordSel=null;openSheet('Auftragstafel',()=>{const t=now();
   else h+='<p class="hint">Tippe einen Zettel an. Aufträge laufen nie ab. Für jeden erledigten oder abgenommenen Zettel hängt nach einer Weile ein neuer da.</p>';
   return h+'<div class="acts"><button class="btn sec" data-a="move">Tafel umstellen</button></div>';});}
 /* Scheune: feste Reihenfolge, alles bis zum aktuellen Level erscheint, auch mit 0 */
-function storeGroups(){const L=S.level,g=[['Feldfrüchte',[]],['Tierprodukte',[]],['Obst',[]],['Futter',[]],['Verarbeitete Waren',[]]];
-  const put=(n,id,lv)=>{if(lv<=L||have(id)>0)g[n][1].push(id);};
-  for(const k in CROPS)put(0,k,CROPS[k].lv);
-  for(const a in ANIMALS)put(1,ANIMALS[a].out,ANIMALS[a].lv);
-  for(const k in TREES)put(2,k,TREES[k].lv);
-  for(const k in REC)put(REC[k].feed?3:4,k,REC[k].lv);
+function storeGroups(){const g=[['Feldfrüchte',[]],['Tierprodukte',[]],['Obst',[]],['Futter',[]],['Verarbeitete Waren',[]]];
+  const put=(n,id,lv,key)=>{if(unlocked(lv,key)||have(id)>0)g[n][1].push(id);};
+  for(const k in CROPS)put(0,k,CROPS[k].lv,k);
+  for(const a in ANIMALS)put(1,ANIMALS[a].out,ANIMALS[a].lv,'a_'+a);
+  for(const k in TREES)put(2,k,TREES[k].lv,'t_'+k);
+  for(const k in REC)put(REC[k].feed?3:4,k,REC[k].lv,'r_'+k);
   return g.filter(x=>x[1].length);}
 function openStore(){openSheet('Scheune',()=>
   storeGroups().map(([t,ids])=>`<p class="gh">${t}</p><div class="grid">`+ids.map(i=>`<div class="cell ${have(i)?'':'zero'}">${ic(i)}${ITEM[i].n}<b>${have(i)}</b></div>`).join('')+'</div>').join('')+
@@ -88,12 +88,17 @@ function openShop(){shopPick=null;shopSel=null;openSheet(SHOP.n,()=>{const o=S.t
     if(shopPick&&have(shopPick)){const mx=Math.min(SHOP.per,have(shopPick));const ns=[1,5,10].filter(n=>n<mx).concat([mx]);
       h+='<div class="acts">'+ns.map(n=>`<button class="btn" data-a="sput" data-v="${n}">${n}× · ${n*ITEM[shopPick].v} Münzen</button>`).join('')+'</div>';}}
   return h+'<div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>';});}
+/* Tempo: Erfahrung heute und im Schnitt der letzten 7 Spieltage (ohne heute, solange es frühere gibt) */
+function tempo(row){const t=(S.st&&S.st.tag)||{},k=dayKey(),ks=Object.keys(t).filter(x=>x!==k).sort().slice(-7),h=(t[k]||[0,0]);
+  let r=row('Erfahrung heute',h[0]||0)+row('Münzen heute',h[1]||0);if(!ks.length)return r;
+  const xp=Math.round(ks.reduce((s,x)=>s+(+t[x][0]||0),0)/ks.length),mz=Math.round(ks.reduce((s,x)=>s+(+t[x][1]||0),0)/ks.length);
+  return r+row('Erfahrung pro Spieltag',xp)+row('Münzen pro Spieltag',mz);}
 function openHouse(){resetArm=false;openSheet('Dein Wohnhaus',()=>{const z=S.st||{},d=z.seit?new Date(z.seit).toLocaleDateString('de-DE'):'heute';
   const row=(a,b)=>`<div class="row"><div class="tx">${a}</div><b>${b}</b></div>`;
   const lb=S.lastBackup?new Date(S.lastBackup).toLocaleDateString('de-DE'):'noch keine';
   const p=me(),many=players().length>1;
   return`<div class="row">${ic('npc'+p.b)}<div class="tx"><b>${many?'Hof von '+p.n:p.n}</b><small>${many?players().length+' Spieler auf diesem Gerät':'Hier können auch andere mit eigenem Hof spielen'}</small></div><button class="btn sec" data-a="players">Spieler</button></div>`+
-  '<p><b>Deine Hofstatistik</b></p>'+row('Level',S.level)+row('Münzen verdient',z.muenzen||0)+row('Aufträge erledigt',z.auftraege||0)+row('Ernten eingebracht',z.ernten||0)+row('Produkte eingesammelt',z.produkte||0)+row('Kisten im Hofladen verkauft',z.verkauft||0)+row('Hindernisse weggeräumt',z.geraeumt||0)+row('Hof besteht seit',d)+
+  '<p><b>Deine Hofstatistik</b></p>'+row('Level',S.level)+row('Münzen verdient',z.muenzen||0)+row('Aufträge erledigt',z.auftraege||0)+row('Ernten eingebracht',z.ernten||0)+row('Produkte eingesammelt',z.produkte||0)+row('Kisten im Hofladen verkauft',z.verkauft||0)+row('Hindernisse weggeräumt',z.geraeumt||0)+row('Hof besteht seit',d)+tempo(row)+
   `<p><b>Sicherung</b></p>${row('Letzte Sicherung',lb)}<p class="hint">${storeHint()}</p>
   <div class="acts"><button class="btn" data-a="backup">Sicherung speichern</button><button class="btn sec" data-a="restore">Sicherung laden</button></div>
   <p><b>Mehr</b></p><div class="acts"><button class="btn" data-a="help">So geht das Spiel</button><button class="btn" data-a="playmenu">Spielzeit einstellen</button><button class="btn sec" data-a="transfer">Spielstand übertragen</button><button class="btn sec" data-a="move">Haus umstellen</button></div>
@@ -175,7 +180,7 @@ function openHelp(){openSheet('So geht das Spiel',()=>`
   <p><b>Sicherung:</b> Dein Hof liegt nur auf diesem Gerät. Im Wohnhaus kannst du ihn als Datei sichern und wieder laden.</p>
   <p><b>Mehrere Spieler:</b> Im Wohnhaus unter „Spieler“ bekommt jeder seinen eigenen Hof. Dann fragt das Spiel beim Start, wer spielt.</p>`);}
 function openWelcome(){openSheet('Willkommen auf deinem Hof',()=>'<p>Du startest mit sechs Feldern, einer Scheune und der Auftragstafel. Alles Weitere kaufst du dir über <b>Bauen</b>.</p><p>Hilfe und deine Statistik findest du im <b>Wohnhaus</b> am Ende des Wegs.</p><div class="acts"><button class="btn" data-a="close">Los geht es</button></div>');}
-function openLevel(){openSheet('Level '+S.level,()=>{let n=S.level+1,u=unlocksAt(n);while(!u.length&&n<30){n++;u=unlocksAt(n);}
+function openLevel(){openSheet('Level '+S.level,()=>{let n=S.level+1,u=unlocksAt(n);while(!u.length&&n<100){n++;u=unlocksAt(n);}
   return`<p>Dir fehlen noch <b>${xpNeed(S.level)-S.xp} Erfahrung</b> bis Level ${S.level+1}.</p><p class="hint">Erfahrung gibt es fürs Ernten, Einsammeln und Wegräumen, am meisten für erledigte Aufträge. Zum Aufstieg gibt es ${20*(S.level+1)} Münzen.</p>`+
   (u.length?`<p><b>Neu ab Level ${n}:</b></p><div class="grid">${u.map(x=>`<div class="cell">${ic(x[0])}${x[1]}</div>`).join('')}</div>`:'');});}
 

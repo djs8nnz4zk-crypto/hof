@@ -74,7 +74,7 @@ function collectShop(k){const o=S.tiles[k],t=now();let c=0,n=0;o.slots.forEach((
 function finishObs(k){const o=S.tiles[k];if(!o||o.t!=='obs')return;const O=OBS[o.kind],f=O.big?4:1;delete S.tiles[k];inc('geraeumt');let txt='frei';const r=Math.random();
   if(r<(O.big?.4:.25)){const n=O.big?rnd(40,120):O.c*rnd(1,3)+rnd(1,4);S.coins+=n;txt='+'+n+' Münzen';}
   else if(r<(O.big?.7:.45)){const n=rnd(2,8)*f;addXp(n);txt='+'+n+' Erfahrung';}
-  else if(r<(O.big?1:.62)){const pool=Object.keys(CROPS).filter(i=>CROPS[i].lv<=S.level);for(const a in ANIMALS)if(ANIMALS[a].lv<=S.level)pool.push(ANIMALS[a].feed);
+  else if(r<(O.big?1:.62)){const pool=Object.keys(CROPS).filter(i=>unlocked(CROPS[i].lv,i));for(const a in ANIMALS)if(unlocked(ANIMALS[a].lv,'a_'+a))pool.push(ANIMALS[a].feed);
     const id=pool[rnd(0,pool.length-1)],n=rnd(2,4)*f;add(id,n);txt='+'+n+' '+ic(id);}
   addXp(O.big?5:1);floatAt(k,txt);done();}
 function clearObs(k){const o=S.tiles[k];if(o.done){finishObs(k);return;}cur=k;openObs();}
