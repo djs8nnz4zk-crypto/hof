@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Sicherheitsregeln: nur eigene Dateien, keine fremden Skripte. Inline-Styles sind nötig (style-Attribute im Spiel). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Hannas Hof</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hannas Hof">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#c98d4b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div class="lv" id="lv">1</div>
+    <div class="xp"><small id="xpTxt">Level 1</small><div class="bar"><i id="xpBar" style="width:0%"></i></div></div>
+    <button id="timer" aria-label="Spielzeit"><span id="timerIc"></span><span id="timerTxt"></span><i id="timerBar"></i></button>
+    <div class="coins"><span class="coin"></span><span id="coins">0</span></div>
+  </div>
+  <div id="tool"><span id="toolTxt"></span><button class="btn sec" id="toolBtn">Fertig</button></div>
+  <div id="mapWrap"><div id="mapBox"><div id="map"></div><div id="walk"></div></div></div>
+  <button id="buildBtn" aria-label="Bauen"></button>
+</div>
+<div id="ov"><div id="sheet"><div id="sheetHead"><h2 id="sheetTitle"></h2><button class="x" id="sheetX" aria-label="Schließen">✕</button></div><div id="sheetBody"></div></div></div>
+<div id="toast" role="status"></div>
+<button id="upd">Neue Version da – tippen zum Laden</button>
+<!-- Reihenfolge wichtig: assets.js wird von tools/aktualisieren.py erzeugt -->
+<script src="js/assets.js"></script>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/map.js"></script>
+<script src="js/walkers.js"></script>
+<script src="js/playtime.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

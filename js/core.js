@@ -1,0 +1,145 @@
+"use strict";
+/* Hannas Hof · Helfer, Spielstand, Speichern, Zeit, Level */
+
+/* ---------- Helfer ---------- */
+const $=s=>document.querySelector(s);
+const now=()=>Date.now();
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function ic(id,cls){return ASSETS.has(id)?`<img class="ic ${cls||''}" src="${src(id)}" alt="">`:`<span class="ic em ${cls||''}">${EM[id]||'❔'}</span>`;}
+function fmt(ms){if(ms<=0)return'fertig';const s=Math.ceil(ms/1000);if(s<60)return s+' s';const m=Math.ceil(s/60);if(m<60)return m+' min';const h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+String(r).padStart(2,'0'):'');}
+function dur(min){if(min<60)return min+' min';const h=Math.floor(min/60),r=min%60;return h+' h'+(r?' '+r+' min':'');}
+const xpNeed=l=>Math.round(20*Math.pow(l,1.6));
+const rowsFor=l=>Math.min(22,10+Math.floor((l-1)/2));
+const have=id=>S.items[id]||0;
+function add(id,n){S.items[id]=have(id)+n;if(S.items[id]<=0)delete S.items[id];}
+function can(inp,mult){for(const i in inp)if(have(i)<inp[i]*(mult||1))return false;return true;}
+function missing(inp,mult){const a=[];for(const i in inp){const d=inp[i]*(mult||1)-have(i);if(d>0)a.push(d+'× '+ITEM[i].n);}return a.join(', ');}
+let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2200);}
+function floatAt(k,html){const t=tileEl[k];if(!t||!t.getBoundingClientRect)return;const r=t.getBoundingClientRect();const f=document.createElement('div');f.className='float';f.innerHTML=html;
+  f.style.left=(r.left+r.width/2)+'px';f.style.top=(r.top+4)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1100);}
+
+/* ---------- Spielstand ---------- */
+let S;
+function newGame(){
+  const t={'6,4':{t:'house'},'1,4':{t:'board'},'2,3':{t:'barn'}};
+  for(let x=0;x<6;x++)t[x+',5']={t:'path'};
+  for(const k of['0,6','1,6','2,6','0,7','1,7','2,7'])t[k]={t:'field',crop:null,end:0};
+  return{v:1,map:2,b:{y0:0,y1:10,x1:COLS},genRows:8,topGen:1,fresh:true,coins:50,xp:0,level:1,items:{},tiles:t,orders:[],st:{seit:now()},savedAt:0};
+}
+const inc=(k,n)=>{if(!S.st)S.st={seit:now()};S.st[k]=(S.st[k]||0)+(n==null?1:n);};
+/* Größen in Feldern: Scheune 3×2, Gebäude, Ställe, Hofladen, Wohnhaus und Auftragstafel 2×2, alles andere 1×1 */
+const DIM=o=>o.t==='barn'?[3,2]:(o.t==='m'||o.t==='pen'||o.t==='shop'||o.t==='house'||(o.t==='obs'&&OBS[o.kind].big))?[2,2]:[1,1];
+function occMap(skip){const m={};for(const k in S.tiles){if(k===skip)continue;const[x,y]=k.split(',').map(Number),[w,h]=DIM(S.tiles[k]);for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)m[(x+dx)+','+(y+dy)]=k;}return m;}
+function fits(x,y,d,m){const b=S.b;if(x<0||y<b.y0||x+d[0]>b.x1||y+d[1]>b.y1)return false;for(let dy=0;dy<d[1];dy++)for(let dx=0;dx<d[0];dx++)if(m[(x+dx)+','+(y+dy)])return false;return true;}
+function spotNear(k,d,skip){const m=occMap(skip),[x,y]=k.split(',').map(Number);for(let dy=0;dy<d[1];dy++)for(let dx=0;dx<d[0];dx++)if(fits(x-dx,y-dy,d,m))return(x-dx)+','+(y-dy);return null;}
+function findSpot(d){const m=occMap(),b=S.b;for(let y=b.y0;y<b.y1;y++)for(let x=0;x<b.x1;x++)if(fits(x,y,d,m))return x+','+y;return null;}
+/* Neues Land ist verwildert und muss erst freigeräumt werden */
+function placeBig(xa,xb,ya,yb){if(xb<xa||yb<ya)return false;const m=occMap(),b=S.b;for(let i=0;i<12;i++){const x=rnd(xa,xb),y=rnd(ya,yb);let ok=x>=0&&x+2<=b.x1&&y>=b.y0&&y+2<=b.y1;
+    for(let dy=0;dy<2&&ok;dy++)for(let dx=0;dx<2;dx++){const a=m[(x+dx)+','+(y+dy)];if(a&&!(S.tiles[a].t==='obs'&&!OBS[S.tiles[a].kind].big&&!S.tiles[a].done&&!(S.job&&S.job.k===a)))ok=false;}
+    if(!ok)continue;for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++)delete S.tiles[(x+dx)+','+(y+dy)];S.tiles[x+','+y]={t:'obs',kind:Math.random()<.5?'fels':'totholz'};return true;}return false;}
+function wild(xa,xb,ya,yb){const m=occMap();for(let y=ya;y<yb;y++)for(let x=xa;x<xb;x++){const k=x+','+y;if(m[k]||Math.random()>.6)continue;const r=Math.random();S.tiles[k]={t:'obs',kind:r<.3?'moos':r<.6?'busch':r<.8?'stamm':'stein'};}}
+function ensureLand(){const b=S.b;if(S.genRows==null)S.genRows=b.y1;
+  if(S.topGen){delete S.topGen;wild(0,b.x1,0,3);}
+  if(S.genRows<b.y1){wild(0,b.x1,S.genRows,b.y1);S.genRows=b.y1;}
+  if(!S.big){S.big=1;placeBig(0,b.x1-2,8,b.y1-2);}}
+/* Land dazukaufen: nach oben, unten oder rechts. Links bleibt der Zugang über den Weg. */
+const MAXW=16,MAXH=26;
+const expCost=()=>Math.round(150*Math.pow(1.35,S.exp||0)/10)*10;
+function expand(dir){const b=S.b;
+  if(dir==='up'){b.y0-=2;wild(0,b.x1,b.y0,b.y0+2);if(Math.random()<.35)placeBig(0,b.x1-2,b.y0,b.y0);}
+  else if(dir==='down'){const g=b.y1;b.y1+=2;wild(0,b.x1,g,b.y1);S.genRows=b.y1;if(Math.random()<.35)placeBig(0,b.x1-2,g,g);}
+  else{const g=b.x1;b.x1+=2;wild(g,b.x1,b.y0,b.y1);if(Math.random()<.5)placeBig(g,g,b.y0,b.y1-2);}
+  S.exp=(S.exp||0)+1;}
+/* Ältere Spielstände auf die größere Karte mit großen Gebäuden umziehen */
+function migrate(){if(S.map===2)return;const old=S.tiles,big=[];S.tiles={};
+  for(const k in old){const o=old[k];if(o.t==='shop'){o.slots=(o.slots||[]).slice();while(o.slots.length<SHOP.start)o.slots.push(null);}
+    if(DIM(o)[0]>1)big.push([k,o]);else S.tiles[k]=o;}
+  for(const[k,o]of big){const d=spotNear(k,DIM(o))||findSpot(DIM(o));if(d)S.tiles[d]=o;}
+  S.genRows=0;S.map=2;}
+function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.level),S.genRows||0),x1:COLS};migrate();
+  for(const k in S.tiles)if(S.tiles[k].t==='mail')delete S.tiles[k];
+  for(const t of['house','barn','board']){let hasIt=false;for(const k in S.tiles)if(S.tiles[k].t===t)hasIt=true;if(!hasIt){const d=findSpot(DIM({t}));if(d)S.tiles[d]={t};}}
+  if(first){let my=4;for(const k in S.tiles){const y=+k.split(',')[1]+DIM(S.tiles[k])[1]-1;if(y>my)my=y;}S.genRows=Math.min(S.b.y1,my+1);}
+  ensureLand();
+  const base=S.nextOrderAt||now();delete S.nextOrderAt;S.orders=(S.orders||[]).filter(Boolean).slice(0,MAXORD);
+  if(!S.orders.length)S.orders=[makeOrder(),makeOrder(),makeOrder()];
+  for(let i=S.orders.length;i<MAXORD;i++)S.orders.push({next:base+(i-2)*10*MIN});}
+/* ---------- Spielstand prüfen und auf die aktuelle Fassung bringen ----------
+   Jeder Stand von außen (Browser-Speicher, Übertragungs-Code, Sicherungsdatei) läuft durch upgrade().
+   Regeln für künftige Änderungen:
+   - SAVE (der Speicher-Schlüssel) bleibt für immer gleich, die Fassung steht nur im Feld v.
+   - Ändert sich das Format, SAVE_V erhöhen und in MIGR einen Schritt von der alten Fassung eintragen.
+   - IDs in data.js (Pflanzen, Waren, Gebäude …) nie umbenennen oder löschen, ohne einen MIGR-Schritt. */
+const SAVE_V=1;
+const MIGR={
+  /* Beispiel für später: 1:s=>{for(const k in s.tiles){...}} – macht aus Fassung 1 Fassung 2 */
+};
+/* Spielstände enthalten nur Zahlen, Wahrheitswerte, null und kurze Texte aus Buchstaben, Ziffern und
+   wenigen Satzzeichen. Alles andere (z. B. spitze Klammern) wird abgelehnt: so kann ein präparierter
+   Code kein Skript in die Seite schleusen. */
+const SAFE_TXT=/^[\p{L}\p{N} _,.:\-]{0,80}$/u, BAD_KEY=new Set(['__proto__','constructor','prototype']);
+function safeData(x,d){if(d>12)return false;if(x===null||typeof x==='boolean')return true;
+  if(typeof x==='number')return Number.isFinite(x);if(typeof x==='string')return SAFE_TXT.test(x);
+  if(typeof x!=='object')return false;
+  if(Array.isArray(x))return x.length<=500&&x.every(v=>safeData(v,d+1));
+  const ks=Object.keys(x);if(ks.length>2000)return false;
+  return ks.every(k=>!BAD_KEY.has(k)&&SAFE_TXT.test(k)&&safeData(x[k],d+1));}
+/* Gibt {s} zurück oder {err:'kaputt'|'unsicher'|'neuer'} */
+function upgrade(s){
+  if(!s||typeof s!=='object'||Array.isArray(s)||!s.tiles||typeof s.tiles!=='object'||typeof s.v!=='number')return{err:'kaputt'};
+  if(!safeData(s,0))return{err:'unsicher'};
+  if(s.v>SAVE_V)return{err:'neuer'};
+  while(s.v<SAVE_V){if(!MIGR[s.v])return{err:'kaputt'};MIGR[s.v](s);s.v++;}
+  if(!s.items||typeof s.items!=='object')s.items={};
+  return{s};}
+/* Text (JSON oder Übertragungs-Code) → Spielstand-Objekt oder null */
+function parseSave(txt){txt=String(txt||'').trim();if(!txt)return null;
+  try{return JSON.parse(txt);}catch(e){}
+  try{return JSON.parse(decodeURIComponent(escape(atob(txt))));}catch(e){}return null;}
+/* Übernimmt einen fremden Stand. Klappt etwas nicht, bleibt der bisherige Hof unverändert. */
+function takeOver(c){const r=upgrade(c);if(r.err)return r.err;const old=S;
+  try{S=r.s;delete S.fresh;adopt();tickAll();buildMap();render();}catch(e){S=old;buildMap();render();return'kaputt';}
+  return null;}
+
+/* Speichern. Konnte ein vorhandener Stand nicht gelesen werden, wird nie darübergeschrieben. */
+let saveBlocked=false,loadProblem=null;
+function loadLocal(){let j=null;try{j=localStorage.getItem(SAVE);}catch(e){return null;}if(!j)return null;
+  const r=upgrade(parseSave(j));if(!r.err)return r.s;
+  keepRaw(j);saveBlocked=true;loadProblem=r.err;return null;}
+/* Unlesbaren Stand unter eigenem Schlüssel aufheben, ohne frühere Sicherungen zu überschreiben */
+function keepRaw(j){try{const k=SAVE+'-gesichert';if(localStorage.getItem(k)!==j)localStorage.setItem(k+(localStorage.getItem(k)?'-'+now():''),j);}catch(e){}}
+function saveLocal(){if(saveBlocked)return;try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}}
+function save(user){if(user)delete S.fresh;if(S.fresh)return;S.savedAt=now();saveLocal();}
+/* Läuft das Spiel in einem zweiten Fenster und speichert dort einen neueren Stand, nicht mehr von hier aus
+   überschreiben. (Nur neuere Stände zählen: beim Neuladen speichert die alte Seite noch einmal ihren Stand.) */
+window.addEventListener('storage',e=>{if(e.key!==SAVE||saveBlocked||!e.newValue)return;let o=null;try{o=JSON.parse(e.newValue);}catch(x){}
+  if(!o||!((o.savedAt||0)>(S.savedAt||0)))return;saveBlocked=true;
+  openSheet('Spiel ist noch woanders offen',()=>'<p>Dein Hof wurde gerade in einem anderen Fenster gespeichert. Damit nichts verloren geht, speichert dieses Fenster nicht mehr.</p><div class="acts"><button class="btn" data-a="reload">Neu laden</button></div>',true,true);});
+
+/* ---------- Zeit: alles rechnet mit Endzeitpunkten, läuft also auch bei geschlossener Seite weiter ---------- */
+function tickPen(o,t){const d=ANIMALS[o.animal].t*MIN;let ch=false;while(o.fed>0&&t>=o.end){o.ready+=o.n;o.fed--;o.end+=d;ch=true;}return ch;}
+function tickMach(o,t){let ch=false;while(o.queue.length&&t>=o.end){const r=o.queue.shift();o.done[r]=(o.done[r]||0)+REC[r].q;if(o.queue.length)o.end+=REC[o.queue[0]].t*MIN;ch=true;}return ch;}
+function orderable(){const own={};for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')own['a_'+o.animal]=1;else if(o.t==='m')own['m_'+o.kind]=1;else if(o.t==='tree')own['t_'+o.kind]=1;}
+  const a=[];for(const k in CROPS)if(CROPS[k].lv<=S.level)a.push([k,'c']);
+  for(const k in ANIMALS)if(own['a_'+k])a.push([ANIMALS[k].out,'g']);
+  for(const k in TREES)if(own['t_'+k])a.push([k,'g']);
+  for(const k in REC)if(REC[k].lv<=S.level&&!REC[k].feed&&own['m_'+REC[k].m]&&Object.keys(REC[k].in).every(i=>CROPS[i]||a.some(x=>x[0]===i)))a.push([k,'p']);return a;}
+function makeOrder(){const pool=orderable();const r=Math.random();let cnt=r<.5?1:r<.85?2:3;cnt=Math.min(cnt,pool.length);
+  const need={};let total=0;while(Object.keys(need).length<cnt){const[p,ty]=pool[rnd(0,pool.length-1)];if(need[p])continue;
+    const q=ty==='c'?rnd(4,10):ty==='g'?rnd(2,5):rnd(1,3);need[p]=q;total+=q*ITEM[p].v;}
+  const coins=Math.round(total*1.3)+3;return{need,coins,xp:Math.round(coins*.4)+2};}
+function tickOrders(t){let ch=false;S.orders.forEach((o,i)=>{if(o.next!=null&&t>=o.next){S.orders[i]=makeOrder();ch=true;}});return ch;}
+function tickAll(){const t=now();let ch=false;if(S.job&&t>=S.job.end){const o=S.tiles[S.job.k];if(o&&o.t==='obs')o.done=1;S.job=null;ch=true;}for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')ch=tickPen(o,t)||ch;else if(o.t==='m')ch=tickMach(o,t)||ch;}
+  ch=tickOrders(t)||ch;return ch;}
+
+/* ---------- Level ---------- */
+function unlocksAt(l){const a=[];for(const k in CROPS)if(CROPS[k].lv===l)a.push([k,CROPS[k].n]);
+  for(const k in ANIMALS)if(ANIMALS[k].lv===l)a.push([k,ANIMALS[k].pen]);
+  for(const k in TREES)if(TREES[k].lv===l)a.push([k+'_bf',TREES[k].tn]);
+  for(const k in MACH)if(MACH[k].lv===l)a.push(['m_'+k,MACH[k].n]);
+  for(const k in REC)if(REC[k].lv===l&&MACH[REC[k].m].lv<l)a.push([k,REC[k].n]);return a;}
+function addXp(n){S.xp+=n;let ups=[];while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;S.coins+=20*S.level;ups.push(S.level);}
+  if(ups.length){const l=ups[ups.length-1];let u=[];for(const x of ups)u=u.concat(unlocksAt(x));const bonus=ups.reduce((s,x)=>s+20*x,0);
+    setTimeout(()=>openSheet('Level '+l+' erreicht',()=>`<p>Glückwunsch! Du bekommst <b>${bonus} Münzen</b>.</p>`+
+      (u.length?`<p><b>Neu für dich:</b></p><div class="grid">${u.map(x=>`<div class="cell">${ic(x[0])}${x[1]}</div>`).join('')}</div>`:'')+
+      '<p class="hint">Schließen mit dem ✕ oben rechts.</p>',false,true),350);}}
