@@ -8,7 +8,7 @@ function drawSheet(){if(!sheetFn)return;const b=$('#sheetBody'),h=sheetFn();if(b
 function closeSheet(){if($('#sheet').classList.contains('nox'))return;sheetFn=null;$('#ov').classList.remove('on');}
 $('#sheetX').addEventListener('click',closeSheet);
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&!sheetModal)closeSheet();});
-function needs(inp,mult){return Object.keys(inp).map(i=>{const n=inp[i]*(mult||1);return`<span class="need ${have(i)>=n?'ok':'no'}">${ITEM[i].e} ${have(i)}/${n} ${ITEM[i].n}</span>`;}).join('');}
+function needs(inp,mult){return Object.keys(inp).map(i=>{const n=inp[i]*(mult||1);return`<span class="need ${have(i)>=n?'ok':'no'}">${ic(i)} ${have(i)}/${n} ${ITEM[i].n}</span>`;}).join('');}
 function fieldCost(){let n=0;for(const k in S.tiles)if(S.tiles[k].t==='field')n++;return 8+2*n;}
 
 function openBuild(){openSheet('Bauen',()=>{
@@ -28,15 +28,15 @@ function openCrops(){openSheet('Was säen?',()=>{
   return h+`</div><p class="hint">Jedes Feld bringt 2 Stück. Nichts verdirbt, die Ernte wartet auf dich.</p><div class="acts"><button class="btn sec" data-a="move">Feld umstellen</button></div>`;});}
 function openPen(){const o0=S.tiles[cur];openSheet(ANIMALS[o0.animal].pen,()=>{const o=S.tiles[cur],a=ANIMALS[o.animal],t=now();
   let h=`<div class="row">${ic(o.animal)}<div class="tx"><b>${o.n} ${o.n===1?a.n:a.pl}</b><small>${ITEM[a.out].n} alle ${dur(a.t)} pro Fütterung</small></div></div>`;
-  h+=`<p>Im Trog: <b>${o.fed} von ${MAXFEED}</b> Portionen${o.fed?' · nächste '+ITEM[a.out].n+' in '+fmt(o.end-t):''}</p>`;
+  h+=`<p>Im Trog: <b>${o.fed.length} von ${MAXFEED}</b> Portionen${o.fed.length?' · nächste '+ITEM[a.out].n+' in '+fmt(o.end-t):''}</p>`;
   h+=`<p>${needs({[a.feed]:o.n})}</p>`;
-  h+=`<div class="acts"><button class="btn ${o.fed>=MAXFEED||!can({[a.feed]:o.n})?'off':''}" data-a="feed">Füttern</button>`;
+  h+=`<div class="acts"><button class="btn ${o.fed.length>=MAXFEED||!can({[a.feed]:o.n})?'off':''}" data-a="feed">Füttern</button>`;
   if(o.ready)h+=`<button class="btn" data-a="cpen">${o.ready} ${ITEM[a.out].n} einsammeln</button>`;
   if(o.n<MAXANI)h+=`<button class="btn sec ${S.coins<a.ac?'off':''}" data-a="buyani">${a.n} kaufen · ${a.ac} Münzen</button>`;
   h+=`<button class="btn sec" data-a="move">Umstellen</button></div>`;
   return h+`<p class="hint">${ITEM[a.feed].n} stellst du in der Futtermühle her. Du kannst bis zu ${MAXFEED} Portionen vorlegen, dann arbeiten die Tiere auch weiter, wenn du länger weg bist.</p>`;});}
 function openMach(){const o0=S.tiles[cur];openSheet(MACH[o0.kind].n,()=>{const o=S.tiles[cur],t=now();
-  let h='<div class="q">';for(let i=0;i<MAXQ;i++){const r=o.queue[i];h+=`<span class="${r?'f':''}">${r?(ASSETS.has(r)?`<img src="${src(r)}" alt="">`:ITEM[r].e):''}</span>`;}
+  let h='<div class="q">';for(let i=0;i<MAXQ;i++){const r=o.queue[i];h+=`<span class="${r?'f':''}">${r?ic(r):''}</span>`;}
   h+=`</div><p>${o.queue.length?'In Arbeit: <b>'+ITEM[o.queue[0]].n+'</b>, fertig in '+fmt(o.end-t)+' · '+o.queue.length+' von '+MAXQ+' Plätzen belegt':'Die Maschine ist frei. Du kannst bis zu '+MAXQ+' Aufträge einreihen.'}</p>`;
   const dn=Object.keys(o.done);if(dn.length)h+=`<div class="acts"><button class="btn" data-a="cmach">Einsammeln: ${dn.map(r=>o.done[r]+'× '+ITEM[r].n).join(', ')}</button></div>`;
   for(const k in REC){const r=REC[k];if(r.m!==o.kind)continue;const lock=r.lv>S.level;
@@ -145,7 +145,7 @@ const ACT={
     let cost,obj;if(v==='field'){cost=fieldCost();obj={t:'field',crop:null,end:0};}
     else if(v==='shop'){cost=SHOP.c;obj={t:'shop',slots:Array(SHOP.start).fill(null)};}
     else if(v.startsWith('tree:')){const a=v.slice(5);cost=TREES[a].c;obj={t:'tree',kind:a,start:now()};}
-    else if(v.startsWith('pen:')){const a=v.slice(4);cost=ANIMALS[a].pc;obj={t:'pen',animal:a,n:2,fed:0,end:0,ready:0};}
+    else if(v.startsWith('pen:')){const a=v.slice(4);cost=ANIMALS[a].pc;obj={t:'pen',animal:a,n:2,fed:[],end:0,ready:0};}
     else{const m=v.slice(2);cost=MACH[m].c;obj={t:'m',kind:m,queue:[],end:0,done:{}};}
     if(S.coins<cost){toast('Dafür fehlen dir '+(cost-S.coins)+' Münzen.');return;}
     const z=DIM(obj),here=cur&&!occMap()[cur],k=here?spotNear(cur,z):findSpot(z);
@@ -153,11 +153,11 @@ const ACT={
     S.coins-=cost;S.tiles[k]=obj;cur=null;closeSheet();done();},
   plant(v){if(plant(cur,v)){tool=v;closeSheet();done();}},
   move(){moveSrc=cur;tool=null;closeSheet();render();},
-  feed(){const o=S.tiles[cur],a=ANIMALS[o.animal];if(o.fed>=MAXFEED){toast('Der Trog ist voll.');return;}
+  feed(){const o=S.tiles[cur],a=ANIMALS[o.animal];if(o.fed.length>=MAXFEED){toast('Der Trog ist voll.');return;}
     if(!can({[a.feed]:o.n})){toast('Es fehlt: '+missing({[a.feed]:o.n})+'. Stell es in der Futtermühle her.');return;}
-    add(a.feed,-o.n);if(o.fed===0)o.end=now()+a.t*MIN;o.fed++;done();},
+    add(a.feed,-o.n);if(!o.fed.length)o.end=now()+a.t*MIN;o.fed.push(o.n);done();},
   cpen(){collectPen(cur);done();},
-  buyani(){const o=S.tiles[cur],a=ANIMALS[o.animal];if(S.coins<a.ac){toast('Dafür fehlen dir '+(a.ac-S.coins)+' Münzen.');return;}S.coins-=a.ac;o.n++;done();},
+  buyani(){const o=S.tiles[cur],a=ANIMALS[o.animal];if(S.coins<a.ac){toast('Dafür fehlen dir '+(a.ac-S.coins)+' Münzen.');return;}S.coins-=a.ac;o.n++;if(o.fed.length)toast('Das neue Tier frisst ab der nächsten Portion mit.');done();},
   make(v){const o=S.tiles[cur],r=REC[v];if(o.queue.length>=MAXQ){toast('Alle '+MAXQ+' Plätze sind belegt.');return;}
     if(!can(r.in)){toast('Es fehlt: '+missing(r.in));return;}
     for(const i in r.in)add(i,-r.in[i]);o.queue.push(v);if(o.queue.length===1)o.end=now()+r.t*MIN;done();},

@@ -1,7 +1,7 @@
 // Hannas Hof: hält das Spiel offline verfügbar. Online wird zuerst die neueste Fassung geholt.
 // Der Block zwischen den Markierungen wird von tools/aktualisieren.py geschrieben – nicht von Hand ändern.
 /* DATEILISTE-START */
-const CACHE='hannas-hof-00c9d65660';
+const CACHE='hannas-hof-0003c0d442';
 const FILES=['./',
 'css/style.css',
 'fonts/OFL.txt',

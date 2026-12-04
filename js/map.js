@@ -17,7 +17,7 @@ function tileView(k,o,t){
     return['field',`<div class="prog"><i style="width:${Math.round(p*100)}%"></i></div>${p<.34?ic('keim','small'):ic(o.crop+'_j','big')}<span class="chip">${fmt(left)}</span>`];}
   if(o.t==='pen'){let h='<div class="herd">'+ic(o.animal).repeat(o.n)+'</div>';
     if(o.ready>0)h+=`<span class="prod">${ic(ANIMALS[o.animal].out)}</span><span class="badge">${o.ready}</span>`;
-    if(o.fed>0)h+=`<span class="chip">${fmt(o.end-t)}</span>`;else if(!o.ready)h+=`<span class="chip warn">hungrig</span>`;
+    if(o.fed.length)h+=`<span class="chip">${fmt(o.end-t)}</span>`;else if(!o.ready)h+=`<span class="chip warn">hungrig</span>`;
     return['pen'+(o.ready?' ripe':''),h];}
   if(o.t==='tree'){const r=treeReady(o,t);let h=ic(o.kind+(r?'_bf':'_b'),'big');
     h+=r?`<span class="badge">${r*3}</span>`:`<span class="chip">${fmt(o.start+TREES[o.kind].t*MIN-t)}</span>`;return['tree'+(r?' ripe':''),h];}
@@ -51,13 +51,13 @@ function render(){
 }
 
 /* ---------- Aktionen auf der Karte ---------- */
-function harvest(k){const o=S.tiles[k];if(!o||o.t!=='field'||!o.crop||o.end>now())return false;const c=CROPS[o.crop];add(o.crop,2);inc('ernten');floatAt(k,'+2 '+c.e);o.crop=null;o.end=0;addXp(c.xp);return true;}
+function harvest(k){const o=S.tiles[k];if(!o||o.t!=='field'||!o.crop||o.end>now())return false;const c=CROPS[o.crop];add(o.crop,2);inc('ernten');floatAt(k,'+2 '+ic(o.crop));o.crop=null;o.end=0;addXp(c.xp);return true;}
 function plant(k,crop){const o=S.tiles[k];if(!o||o.t!=='field'||o.crop)return false;o.crop=crop;o.end=now()+CROPS[crop].t*MIN;return true;}
-function collectPen(k){const o=S.tiles[k],a=ANIMALS[o.animal];if(!o.ready)return false;inc('produkte',o.ready);add(a.out,o.ready);floatAt(k,'+'+o.ready+' '+ITEM[a.out].e);addXp(o.ready*a.xp);o.ready=0;return true;}
-function collectMach(k){const o=S.tiles[k];let txt=[],xp=0;for(const r in o.done){const n=o.done[r];add(r,n);inc('produkte',n);txt.push('+'+n+' '+ITEM[r].e);xp+=REC[r].feed?1:n*Math.max(1,Math.round(ITEM[r].v/10));}
+function collectPen(k){const o=S.tiles[k],a=ANIMALS[o.animal];if(!o.ready)return false;inc('produkte',o.ready);add(a.out,o.ready);floatAt(k,'+'+o.ready+' '+ic(a.out));addXp(o.ready*a.xp);o.ready=0;return true;}
+function collectMach(k){const o=S.tiles[k];let txt=[],xp=0;for(const r in o.done){const n=o.done[r];add(r,n);inc('produkte',n);txt.push('+'+n+' '+ic(r));xp+=REC[r].feed?1:n*Math.max(1,Math.round(ITEM[r].v/10));}
   if(!txt.length)return false;o.done={};floatAt(k,txt.join(' '));addXp(xp);return true;}
 const treeReady=(o,t)=>Math.max(0,Math.min(3,Math.floor((t-o.start)/(TREES[o.kind].t*MIN))));
-function harvestTree(k){const o=S.tiles[k],T=TREES[o.kind],t=now(),r=treeReady(o,t);if(!r)return false;inc('ernten',r);add(o.kind,r*3);floatAt(k,'+'+r*3+' '+T.e);
+function harvestTree(k){const o=S.tiles[k],T=TREES[o.kind],t=now(),r=treeReady(o,t);if(!r)return false;inc('ernten',r);add(o.kind,r*3);floatAt(k,'+'+r*3+' '+ic(o.kind));
   o.start=r>=3?t:o.start+r*T.t*MIN;addXp(r*T.xp);return true;}
 function collectShop(k){const o=S.tiles[k],t=now();let c=0,n=0;o.slots.forEach((x,i)=>{if(x&&t>=x.sellAt){c+=x.price;n++;o.slots[i]=null;}});
   if(!n)return false;S.coins+=c;inc('verkauft',n);inc('muenzen',c);floatAt(k,'+'+c+' Münzen');addXp(n);return true;}
@@ -65,7 +65,7 @@ function finishObs(k){const o=S.tiles[k];if(!o||o.t!=='obs')return;const O=OBS[o
   if(r<(O.big?.4:.25)){const n=O.big?rnd(40,120):O.c*rnd(1,3)+rnd(1,4);S.coins+=n;txt='+'+n+' Münzen';}
   else if(r<(O.big?.7:.45)){const n=rnd(2,8)*f;addXp(n);txt='+'+n+' Erfahrung';}
   else if(r<(O.big?1:.62)){const pool=Object.keys(CROPS).filter(i=>CROPS[i].lv<=S.level);for(const a in ANIMALS)if(ANIMALS[a].lv<=S.level)pool.push(ANIMALS[a].feed);
-    const id=pool[rnd(0,pool.length-1)],n=rnd(2,4)*f;add(id,n);txt='+'+n+' '+ITEM[id].n;}
+    const id=pool[rnd(0,pool.length-1)],n=rnd(2,4)*f;add(id,n);txt='+'+n+' '+ic(id);}
   addXp(O.big?5:1);floatAt(k,txt);done();}
 function clearObs(k){const o=S.tiles[k];if(o.done){finishObs(k);return;}cur=k;openObs();}
 function openObs(){openSheet(OBS[S.tiles[cur].kind].n,()=>{const o=S.tiles[cur];if(!o||o.t!=='obs')return'<p>Hier ist jetzt frei.</p>';
