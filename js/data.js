@@ -24,7 +24,7 @@ const CROPS={
   tomate:{n:'Tomaten',e:'🍅',lv:15,t:360,v:50,xp:9}
 };
 const ANIMALS={
-  huhn:{n:'Huhn',pl:'Hühner',pen:'Hühnergatter',e:'🐔',lv:1,feed:'hfutter',out:'ei',t:7,pc:30,ac:15,xp:1},
+  huhn:{n:'Huhn',pl:'Hühner',pen:'Hühnergatter',e:'🐔',lv:1,feed:'hfutter',out:'ei',t:10,pc:30,ac:15,xp:1},
   kuh:{n:'Kuh',pl:'Kühe',pen:'Kuhweide',e:'🐄',lv:4,feed:'kfutter',out:'milch',t:60,pc:90,ac:45,xp:2},
   schwein:{n:'Schwein',pl:'Schweine',pen:'Schweinegatter',e:'🐖',lv:8,feed:'sfutter',out:'speck',t:240,pc:220,ac:110,xp:3},
   schaf:{n:'Schaf',pl:'Schafe',pen:'Schafweide',e:'🐑',lv:12,feed:'schfutter',out:'wolle',t:360,pc:380,ac:190,xp:4},
@@ -64,6 +64,13 @@ const MACH={
   einkochen:{n:'Einkochküche',e:'🫕',lv:8,c:250},
   schoko:{n:'Schokoladenküche',e:'🍫',lv:18,c:900}
 };
+/* Ausbaustufen: ab welchem Level Stufe 2 und Stufe 3 kommen (Blatt „Levelplan“ der Tabelle).
+   Jede Stufe macht die Arbeit schneller (Dauer × UPG_SPEED). Preis = Level der Stufe × UPG_PRICE.
+   Tempo und Preise sind vorläufig, eingestellt wird in Schritt 6 (Balance). Hofladen hat keine Stufen. */
+const UPG={a_huhn:[20,62],m_muehle:[20,64],m_baeckerei:[20,66],a_kuh:[20,68],m_molkerei:[20,70],m_zuckermuehle:[22,72],a_schwein:[23,74],
+  m_einkochen:[24,76],m_popcorn:[26,78],m_grill:[28,80],a_schaf:[34,82],m_kuchenofen:[35,84],m_webstuhl:[40,86],a_ziege:[47,88],
+  m_saftpresse:[47,90],m_schoko:[54,92]};
+const UPG_SPEED={1:1,2:.8,3:.6}, UPG_PRICE={2:100,3:200};
 const REC={
   hfutter:{n:'Hühnerfutter',e:'🥣',m:'muehle',lv:1,in:{weizen:2,mais:1},t:5,q:3,feed:1},
   kfutter:{n:'Kuhfutter',e:'🥣',m:'muehle',lv:4,in:{mais:2,karotte:1},t:10,q:3,feed:1},

@@ -30,21 +30,26 @@ function openCrops(){openSheet('Was säen?',()=>{
     h+=`<button class="cell ${lock?'lock':''}" data-a="${lock?'locked':'plant'}" data-v="${k}">${ic(k)}${c.n}<b>${lock?'Level '+c.lv:dur(c.t)}</b></button>`;}
   return h+`</div><p class="hint">Jedes Feld bringt 2 Stück. Nichts verdirbt, die Ernte wartet auf dich.</p><div class="acts"><button class="btn sec" data-a="move">Feld umstellen</button></div>`;});}
 function openPen(){const o0=S.tiles[cur];openSheet(ANIMALS[o0.animal].pen,()=>{const o=S.tiles[cur],a=ANIMALS[o.animal],t=now();
-  let h=`<div class="row">${ic(o.animal)}<div class="tx"><b>${o.n} ${o.n===1?a.n:a.pl}</b><small>${ITEM[a.out].n} alle ${dur(a.t)} pro Fütterung</small></div></div>`;
+  let h=`<div class="row">${ic(o.animal)}<div class="tx"><b>${o.n} ${o.n===1?a.n:a.pl}</b><small>${ITEM[a.out].n} alle ${dur(prodMin(o,a.t))} pro Fütterung</small></div></div>`;
   h+=`<p>Im Trog: <b>${o.fed.length} von ${MAXFEED}</b> Portionen${o.fed.length?' · nächste '+ITEM[a.out].n+' in '+fmt(o.end-t):''}</p>`;
   h+=`<p>${needs({[a.feed]:o.n})}</p>`;
   h+=`<div class="acts"><button class="btn ${o.fed.length>=MAXFEED||!can({[a.feed]:o.n})?'off':''}" data-a="feed">Füttern</button>`;
   if(o.ready)h+=`<button class="btn" data-a="cpen">${o.ready} ${ITEM[a.out].n} einsammeln</button>`;
   if(o.n<MAXANI)h+=`<button class="btn sec ${S.coins<a.ac?'off':''}" data-a="buyani">${a.n} kaufen · ${a.ac} Münzen</button>`;
-  h+=`<button class="btn sec" data-a="move">Umstellen</button></div>`;
+  h+=`<button class="btn sec" data-a="move">Umstellen</button></div>`+upgRow(o);
   return h+`<p class="hint">${ITEM[a.feed].n} stellst du in der Futtermühle her. Du kannst bis zu ${MAXFEED} Portionen vorlegen, dann arbeiten die Tiere auch weiter, wenn du länger weg bist.</p>`;});}
 function openMach(){const o0=S.tiles[cur];openSheet(MACH[o0.kind].n,()=>{const o=S.tiles[cur],t=now();
   let h='<div class="q">';for(let i=0;i<MAXQ;i++){const r=o.queue[i];h+=`<span class="${r?'f':''}">${r?ic(r):''}</span>`;}
   h+=`</div><p>${o.queue.length?'In Arbeit: <b>'+ITEM[o.queue[0]].n+'</b>, fertig in '+fmt(o.end-t)+' · '+o.queue.length+' von '+MAXQ+' Plätzen belegt':'Die Maschine ist frei. Du kannst bis zu '+MAXQ+' Aufträge einreihen.'}</p>`;
   const dn=Object.keys(o.done);if(dn.length)h+=`<div class="acts"><button class="btn" data-a="cmach">Einsammeln: ${dn.map(r=>o.done[r]+'× '+ITEM[r].n).join(', ')}</button></div>`;
   for(const k in REC){const r=REC[k];if(r.m!==o.kind)continue;const lock=r.lv>S.level;
-    h+=`<div class="row" ${lock?'style="opacity:.55"':''}>${ic(k)}<div class="tx"><b>${r.q>1?r.q+'× ':''}${r.n} · ${dur(r.t)}</b><small>${lock?'ab Level '+r.lv:needs(r.in)}</small></div>${lock?'':`<button class="btn ${can(r.in)&&o.queue.length<MAXQ?'':'off'}" data-a="make" data-v="${k}">Los</button>`}</div>`;}
-  return h+`<div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>`;});}
+    h+=`<div class="row" ${lock?'style="opacity:.55"':''}>${ic(k)}<div class="tx"><b>${r.q>1?r.q+'× ':''}${r.n} · ${dur(prodMin(o,r.t))}</b><small>${lock?'ab Level '+r.lv:needs(r.in)}</small></div>${lock?'':`<button class="btn ${can(r.in)&&o.queue.length<MAXQ?'':'off'}" data-a="make" data-v="${k}">Los</button>`}</div>`;}
+  return h+`<div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>`+upgRow(o);});}
+/* Ausbau: eine ruhige Zeile unten im Fenster von Gebäude oder Gatter */
+function upgRow(o){if(!UPG[upgKey(o)])return'';const s=stage(o),n=nextStage(o),pc=x=>Math.round((1-UPG_SPEED[x])*100)+' %';
+  if(!n)return`<p class="hint">Ausbaustufe 3 von 3: Hier geht alles ${pc(3)} schneller.</p>`;
+  const lock=S.level<n.lv,img=o.t==='pen'?'gatter_'+o.animal+'_'+n.s:'m_'+o.kind+'_'+n.s;
+  return`<div class="row" ${lock?'style="opacity:.55"':''}>${ic(img)}<div class="tx"><b>Ausbaustufe ${s} von 3</b><small>${lock?'Stufe '+n.s+' ab Level '+n.lv:'Stufe '+n.s+': alles '+pc(n.s)+' schneller · '+n.c+' Münzen'}</small></div>${lock?'':`<button class="btn ${S.coins<n.c?'off':''}" data-a="upg">Ausbauen</button>`}</div>`;}
 let ordSel=null;
 function openOrders(){ordSel=null;openSheet('Auftragstafel',()=>{const t=now();
   let h='<div class="board">';S.orders.forEach((o,i)=>{
@@ -158,6 +163,7 @@ function openHelp(){openSheet('So geht das Spiel',()=>`
   <p><b>Felder:</b> leeres Feld antippen, Saat wählen, dann über weitere Felder wischen. Reife Felder antippen oder darüberwischen. Samen kosten nichts.</p>
   <p><b>Tiere:</b> leben im Gatter. Füttern, warten, einsammeln. Futter kommt aus der Futtermühle. Weitere Tiere kaufst du, indem du das Gatter antippst, bis zu 6 pro Gatter.</p>
   <p><b>Gebäude:</b> Zutaten einreihen, fertige Ware einsammeln.</p>
+  <p><b>Ausbauen:</b> Gebäude und Gatter haben drei Stufen. Jede Stufe kostet Münzen, sieht anders aus und arbeitet schneller. Den Knopf findest du unten im Fenster.</p>
   <p><b>Bäume:</b> einmal pflanzen, immer wieder ernten.</p>
   <p><b>Land:</b> Hindernisse antippen und wegräumen: sofort gegen Münzen oder kostenlos mit Zeit.</p>
   <p><b>Scheune:</b> dein Lager, unbegrenzt.</p>
@@ -192,12 +198,14 @@ const ACT={
   move(){moveSrc=cur;tool=null;closeSheet();render();},
   feed(){const o=S.tiles[cur],a=ANIMALS[o.animal];if(o.fed.length>=MAXFEED){toast('Der Trog ist voll.');return;}
     if(!can({[a.feed]:o.n})){toast('Es fehlt: '+missing({[a.feed]:o.n})+'. Stell es in der Futtermühle her.');return;}
-    add(a.feed,-o.n);if(!o.fed.length)o.end=now()+a.t*MIN;o.fed.push(o.n);done();},
+    add(a.feed,-o.n);if(!o.fed.length)o.end=now()+prodMin(o,a.t)*MIN;o.fed.push(o.n);done();},
   cpen(){collectPen(cur);done();},
   buyani(){const o=S.tiles[cur],a=ANIMALS[o.animal];if(S.coins<a.ac){toast('Dafür fehlen dir '+(a.ac-S.coins)+' Münzen.');return;}S.coins-=a.ac;o.n++;if(o.fed.length)toast('Das neue Tier frisst ab der nächsten Portion mit.');done();},
   make(v){const o=S.tiles[cur],r=REC[v];if(o.queue.length>=MAXQ){toast('Alle '+MAXQ+' Plätze sind belegt.');return;}
     if(!can(r.in)){toast('Es fehlt: '+missing(r.in));return;}
-    for(const i in r.in)add(i,-r.in[i]);o.queue.push(v);if(o.queue.length===1)o.end=now()+r.t*MIN;done();},
+    for(const i in r.in)add(i,-r.in[i]);o.queue.push(v);if(o.queue.length===1)o.end=now()+prodMin(o,r.t)*MIN;done();},
+  upg(){const o=S.tiles[cur],n=o&&nextStage(o);if(!n)return;if(S.level<n.lv){toast('Stufe '+n.s+' gibt es ab Level '+n.lv+'.');return;}
+    if(S.coins<n.c){toast('Dafür fehlen dir '+(n.c-S.coins)+' Münzen.');return;}S.coins-=n.c;o.st=n.s;toast('Ausgebaut auf Stufe '+n.s+'. Ab jetzt geht es schneller.');done();},
   cmach(){collectMach(cur);done();},
   osel(v){ordSel=ordSel===+v?null:+v;drawSheet();},
   deliver(v){const o=S.orders[+v];if(!o||!o.need)return;if(!can(o.need)){toast('Es fehlt: '+missing(o.need));return;}

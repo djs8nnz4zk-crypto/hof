@@ -70,7 +70,8 @@ function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.l
   for(const k in S.tiles)if(S.tiles[k].t==='mail')delete S.tiles[k];
   countLand();
   /* Futter im Trog muss eine Liste aus Tierzahlen sein (siehe tickPen) */
-  for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);}
+  for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);
+    if('st' in o&&((o.t!=='pen'&&o.t!=='m')||(o.st!==2&&o.st!==3)))delete o.st;}
   for(const t of['house','barn','board']){let hasIt=false;for(const k in S.tiles)if(S.tiles[k].t===t)hasIt=true;if(!hasIt){const d=findSpot(DIM({t}));if(d)S.tiles[d]={t};}}
   if(first){let my=4;for(const k in S.tiles){const y=+k.split(',')[1]+DIM(S.tiles[k])[1]-1;if(y>my)my=y;}S.genRows=Math.min(S.b.y1,my+1);}
   ensureLand();
@@ -154,8 +155,15 @@ window.addEventListener('storage',e=>{if(e.key!==SAVE||saveBlocked||!e.newValue)
 
 /* ---------- Zeit: alles rechnet mit Endzeitpunkten, läuft also auch bei geschlossener Seite weiter ---------- */
 /* o.fed: eine Zahl je Portion im Trog = Tiere, für die sie bezahlt wurde. Später gekaufte Tiere fressen erst ab der nächsten Portion mit. */
-function tickPen(o,t){const d=ANIMALS[o.animal].t*MIN;let ch=false;while(o.fed.length&&t>=o.end){o.ready+=o.fed.shift();o.end+=d;ch=true;}return ch;}
-function tickMach(o,t){let ch=false;while(o.queue.length&&t>=o.end){const r=o.queue.shift();o.done[r]=(o.done[r]||0)+REC[r].q;if(o.queue.length)o.end+=REC[o.queue[0]].t*MIN;ch=true;}return ch;}
+/* Ausbaustufe eines Gebäudes oder Gatters (Feld st, fehlt = 1) */
+const stage=o=>o.st===2||o.st===3?o.st:1;
+const upgKey=o=>o.t==='pen'?'a_'+o.animal:'m_'+o.kind;
+const stageImg=(base,o)=>{const s=stage(o),id=base+'_'+s;return s>1&&ASSETS.has(id)?id:base;};
+function nextStage(o){const u=UPG[upgKey(o)],s=stage(o);if(!u||s>=3)return null;const lv=u[s-1];return{s:s+1,lv,c:lv*UPG_PRICE[s+1]};}
+/* Dauer in Minuten mit Ausbaustufe, ganze Minuten, mindestens 1 */
+const prodMin=(o,m)=>Math.max(1,Math.round(m*UPG_SPEED[stage(o)]));
+function tickPen(o,t){const d=prodMin(o,ANIMALS[o.animal].t)*MIN;let ch=false;while(o.fed.length&&t>=o.end){o.ready+=o.fed.shift();o.end+=d;ch=true;}return ch;}
+function tickMach(o,t){let ch=false;while(o.queue.length&&t>=o.end){const r=o.queue.shift();o.done[r]=(o.done[r]||0)+REC[r].q;if(o.queue.length)o.end+=prodMin(o,REC[o.queue[0]].t)*MIN;ch=true;}return ch;}
 function orderable(){const own={};for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')own['a_'+o.animal]=1;else if(o.t==='m')own['m_'+o.kind]=1;else if(o.t==='tree')own['t_'+o.kind]=1;}
   const a=[];for(const k in CROPS)if(CROPS[k].lv<=S.level)a.push([k,'c']);
   for(const k in ANIMALS)if(own['a_'+k])a.push([ANIMALS[k].out,'g']);

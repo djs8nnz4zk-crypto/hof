@@ -22,7 +22,8 @@ function tileView(k,o,t){
     if(left<=0)return['field ripe',ic(o.crop+'_r','big')];
     const p=Math.max(0,Math.min(1,1-left/(c.t*MIN)));
     return['field',`<div class="prog"><i style="width:${Math.round(p*100)}%"></i></div>${p<.34?ic('keim','small'):ic(o.crop+'_j','big')}<span class="chip">${fmt(left)}</span>`];}
-  if(o.t==='pen'){let h='<div class="body"><div class="herd">'+ic(o.animal).repeat(o.n)+'</div></div>';
+  if(o.t==='pen'){const gi=stageImg('gatter_'+o.animal,o);
+    let h='<div class="body"'+(gi!=='gatter_'+o.animal?` style="background-image:url('${src(gi)}')"`:'')+'><div class="herd">'+ic(o.animal).repeat(o.n)+'</div></div>';
     if(o.ready>0)h+=doneIcons([ANIMALS[o.animal].out]);
     if(o.fed.length)h+=`<span class="chip">${fmt(o.end-t)}</span>`;else if(!o.ready)h+=`<span class="chip warn">hungrig</span>`;
     return['pen'+(o.ready?' ripe':''),h];}
@@ -38,7 +39,7 @@ function tileView(k,o,t){
   if(o.t==='barn')return['house',ic('scheune','big')];
   if(o.t==='board'){const n=S.orders.filter(x=>x.need&&can(x.need)).length;return['house'+(n?' ripe':''),ic('tafel','big')+(n?`<span class="badge">${n}</span>`:'')];}
   if(!MACH[o.kind])return['grass',''];
-  let h='<div class="body">'+ic('m_'+o.kind,'big')+'</div>';const dn=Object.keys(o.done).length;
+  let h='<div class="body">'+ic(stageImg('m_'+o.kind,o),'big')+'</div>';const dn=Object.keys(o.done).length;
   if(dn)h+=doneIcons(Object.keys(o.done));
   if(o.queue.length)h+=`<span class="chip">${fmt(o.end-t)}</span>`;else if(!dn)h+=`<span class="chip">frei</span>`;
   return['mach'+(dn?' ripe':''),h];}
