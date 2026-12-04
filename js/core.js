@@ -18,6 +18,11 @@ let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add
 function floatAt(k,html){const t=tileEl[k];if(!t||!t.getBoundingClientRect)return;const r=t.getBoundingClientRect();const f=document.createElement('div');f.className='float';f.innerHTML=html;
   f.style.left=(r.left+r.width/2)+'px';f.style.top=(r.top+4)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1100);}
 
+/* Grüner Rand um Gebäude: wie groß die Bilder ihr Feld füllen (Einstellung im Wohnhaus, gilt fürs Gerät) */
+const RAND={'1':.94,'2':.86,'3':.78};
+function rand(){let v='2';try{v=localStorage.getItem(SAVE_BASE+'-rand')||'2';}catch(e){}return RAND[v]?v:'2';}
+function setRand(v){if(!RAND[v])return;try{localStorage.setItem(SAVE_BASE+'-rand',v);}catch(e){}document.documentElement.style.setProperty('--fill',RAND[v]);}
+
 /* ---------- Spielstand ---------- */
 let S;
 function newGame(){
@@ -44,12 +49,17 @@ function ensureLand(){const b=S.b;if(S.genRows==null)S.genRows=b.y1;
   if(!S.big){S.big=1;placeBig(0,b.x1-2,8,b.y1-2);}}
 /* Land dazukaufen: nach oben, unten oder rechts. Links bleibt der Zugang über den Weg. */
 const MAXW=16,MAXH=26;
-const expCost=()=>Math.round(150*Math.pow(1.35,S.exp||0)/10)*10;
+/* Wie viele Felder eine Erweiterung bringt und was sie kostet (Preis steigt mit jedem gekauften Feld) */
+const expTiles=dir=>dir==='right'?2*(S.b.y1-S.b.y0):2*S.b.x1;
+const canExpand=dir=>dir==='right'?S.b.x1<MAXW:S.b.y1-S.b.y0<MAXH;
+function expCost(dir){const n=expTiles(dir),i=S.land||0;return n*LAND.b+LAND.p*(n*i+n*(n-1)/2);}
 function expand(dir){const b=S.b;
   if(dir==='up'){b.y0-=2;wild(0,b.x1,b.y0,b.y0+2);if(Math.random()<.35)placeBig(0,b.x1-2,b.y0,b.y0);}
   else if(dir==='down'){const g=b.y1;b.y1+=2;wild(0,b.x1,g,b.y1);S.genRows=b.y1;if(Math.random()<.35)placeBig(0,b.x1-2,g,g);}
   else{const g=b.x1;b.x1+=2;wild(g,b.x1,b.y0,b.y1);if(Math.random()<.5)placeBig(g,g,b.y0,b.y1-2);}
   S.exp=(S.exp||0)+1;}
+/* Gekaufte Felder zählen; ältere Stände: alles über die Startfläche 8×10 gilt als gekauft */
+function countLand(){if(!Number.isFinite(S.land))S.land=Math.max(0,S.b.x1*(S.b.y1-S.b.y0)-80);}
 /* Ältere Spielstände auf die größere Karte mit großen Gebäuden umziehen */
 function migrate(){if(S.map===2)return;const old=S.tiles,big=[];S.tiles={};
   for(const k in old){const o=old[k];if(o.t==='shop'){o.slots=(o.slots||[]).slice();while(o.slots.length<SHOP.start)o.slots.push(null);}
@@ -58,6 +68,7 @@ function migrate(){if(S.map===2)return;const old=S.tiles,big=[];S.tiles={};
   S.genRows=0;S.map=2;}
 function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.level),S.genRows||0),x1:COLS};migrate();
   for(const k in S.tiles)if(S.tiles[k].t==='mail')delete S.tiles[k];
+  countLand();
   /* Futter im Trog muss eine Liste aus Tierzahlen sein (siehe tickPen) */
   for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);}
   for(const t of['house','barn','board']){let hasIt=false;for(const k in S.tiles)if(S.tiles[k].t===t)hasIt=true;if(!hasIt){const d=findSpot(DIM({t}));if(d)S.tiles[d]={t};}}

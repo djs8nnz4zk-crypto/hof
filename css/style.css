@@ -38,8 +38,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #timer.warn #timerBar{background:var(--bad)}
 #sheet.nox #sheetX{display:none}
 .xp small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mapBox{position:relative;width:max-content;margin:0 auto}
-#walk{position:absolute;left:0;top:0;width:0;height:0}
+#mapBox{position:relative;width:max-content;margin:0 auto;padding:var(--edge,86px) var(--edge,86px) var(--edge,86px) 4px}
+#walk{position:absolute;left:4px;top:var(--edge,86px);width:0;height:0}
 .walker{position:absolute;left:0;top:0;width:var(--ts,40px);height:calc(var(--ts,40px)*1.3);margin-top:calc(var(--ts,40px)*-.5);pointer-events:none;z-index:5;transition:transform .7s linear}
 .walker .in{position:relative;width:100%;height:100%;display:grid;place-items:center;animation:wob .5s ease-in-out infinite}
 .walker .ic{width:100%;height:100%}
@@ -56,11 +56,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .tile.grass{background:rgba(255,255,255,.10);border:1px dashed rgba(255,255,255,.28)}
 .tile.field{background:var(--soil);border:3px solid var(--soil-dk);background-image:repeating-linear-gradient(0deg,transparent 0 9px,rgba(0,0,0,.13) 9px 12px)}
 .tile.pen{background:#d9f0a8;border:3px solid var(--wood-dk)}
-.hasgatter .tile.pen{background:var(--gatter) center/100% 100% no-repeat;border:0}
-.prod{position:absolute;left:50%;top:-4%;width:28%;height:28%;margin-left:-14%;display:grid;place-items:center;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));animation:bob 1.6s ease-in-out infinite}
-.prod .ic{width:100%;height:100%}
+.hasgatter .tile.pen{background:none;border:0}
+.hasgatter .tile.pen .body{background:var(--gatter) center/100% 100% no-repeat}
 .tile.pen.ripe .herd .ic{animation:none}
-@media (prefers-reduced-motion:reduce){.prod{animation:none}}
 .herd{display:grid;grid-template-columns:repeat(3,1fr);width:80%;place-items:center;pointer-events:none}
 .herd .ic{width:100%;height:auto;aspect-ratio:1}
 .tile .herd .em{font-size:calc(var(--ts,40px)*.5)}
@@ -182,3 +180,59 @@ p{margin:0}
 .players.small{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .players.small .pl{padding:4px 2px;border-width:2px}
 .players.small .pl .ic{width:40px;height:40px}
+
+/* Überschriften in Listen (Scheune) und Reiter (Baumenü) */
+.gh{font-weight:800;margin-top:4px}
+.cell.zero{opacity:.45}
+.seg{display:flex;gap:4px;background:#ecd9a6;border-radius:12px;padding:4px;position:sticky;top:-6px;z-index:2}
+.seg button{flex:1;min-width:0;border-radius:9px;padding:7px 2px;font-weight:700;font-size:15px;background:none}
+.seg button.on{background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+
+/* Spielzeit um: Hinweis über allem */
+#timeup{position:fixed;inset:0;z-index:60;background:rgba(40,25,8,.82);display:grid;place-items:center;padding:24px}
+#timeup .box{background:var(--cream);border:4px solid var(--wood-dk);border-radius:24px;padding:24px 20px;max-width:420px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+#timeup .ic{width:96px;height:96px}
+#timeup .em{font-size:72px}
+#timeup h2{margin:0;font-size:28px;font-weight:800}
+#timeup p{font-size:18px}
+
+/* Gebäude und Gatter: Bild etwas kleiner ins Feld (--fill), damit Grün drumherum bleibt */
+:root{--fill:.86}
+.tile .body{position:absolute;inset:calc((1 - var(--fill))*50%);display:grid;place-items:center;transform-origin:50% 92%;pointer-events:none}
+.tile .body .ic.big{width:100%;height:100%}
+.tile.shop>.ic.big,.tile.house>.ic.big{width:calc(var(--fill)*100%);height:calc(var(--fill)*100%)}
+/* Fertig: das Gebäude wippt sanft, die Symbole stehen still */
+.tile.ripe>.body{animation:wip 2.6s ease-in-out infinite}
+.tile.ripe .body .ic,.tile.ripe .done .ic{animation:none}
+@keyframes wip{0%,100%{transform:none}50%{transform:scale(1.035,.965)}}
+.done{position:absolute;right:-2%;top:-6%;width:42%;height:30%;pointer-events:none;z-index:3}
+.done>span{position:absolute;top:0;right:calc(var(--i)*22%);width:62%;height:100%;display:grid;place-items:center;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));z-index:calc(5 - var(--i))}
+.done .ic{width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){.tile.ripe>.body{animation:none}}
+
+/* Rand zum Erweitern: freier Platz mit Plus-Knopf */
+.edge{position:absolute;display:grid;place-items:center;background:rgba(255,255,255,.08);border:2px dashed rgba(255,255,255,.35);border-radius:12px;padding:0}
+.edge.up{left:4px;right:var(--edge);top:6px;height:calc(var(--edge) - 12px)}
+.edge.down{left:4px;right:var(--edge);bottom:6px;height:calc(var(--edge) - 12px)}
+.edge.right{right:6px;top:var(--edge);bottom:var(--edge);width:calc(var(--edge) - 12px)}
+.edge span{width:56px;height:56px;border-radius:50%;background:var(--cream);color:var(--wood-dk);font-size:40px;font-weight:800;line-height:56px;box-shadow:0 3px 0 var(--wood-dk)}
+
+/* Umstellen durch Ziehen */
+#map{-webkit-touch-callout:none}
+.tile.ghost{position:absolute!important;left:0;top:0;z-index:8;pointer-events:none;outline:4px solid var(--ok);outline-offset:-2px;background-color:rgba(120,220,90,.35);box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.tile.ghost.bad{outline-color:var(--bad);background-color:rgba(230,80,60,.35)}
+.dragging .tile.sel{opacity:.3}
+
+/* Querformat (Handy liegt): ganze Breite nutzen, Fenster als Leiste rechts statt von unten */
+@media (orientation:landscape) and (max-height:520px){
+  #app{max-width:none}
+  #top{padding:4px 12px;border-bottom-width:3px}
+  .lv{width:36px;height:36px;font-size:17px}
+  #ov{align-items:stretch;justify-content:flex-end;background:rgba(40,25,8,.25)}
+  #sheet{width:min(460px,58%);max-width:none;max-height:none;height:100%;border-radius:20px 0 0 20px;border-bottom:4px solid var(--wood-dk);border-right:0}
+  #sheetHead{padding-top:6px}
+  #buildBtn{width:60px;height:60px;bottom:10px}
+  #toast{bottom:20px}
+  #timeup .box{max-height:92vh;overflow:auto;padding:14px 18px;gap:6px}
+  #timeup .ic{width:64px;height:64px}
+}

@@ -11,16 +11,19 @@ $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&!sheetModal)closeSh
 function needs(inp,mult){return Object.keys(inp).map(i=>{const n=inp[i]*(mult||1);return`<span class="need ${have(i)>=n?'ok':'no'}">${ic(i)} ${have(i)}/${n} ${ITEM[i].n}</span>`;}).join('');}
 function fieldCost(){let n=0;for(const k in S.tiles)if(S.tiles[k].t==='field')n++;return 8+2*n;}
 
+let buildCat='land';
+const BUILD_CATS=[['land','Felder'],['tiere','Tiere'],['baeume','Bäume'],['gebaeude','Gebäude']];
 function openBuild(){openSheet('Bauen',()=>{
-  let h=`<p class="hint">Gebäude, Ställe und der Hofladen brauchen 2×2 freie Felder. Umstellen geht später jederzeit.</p>`;
+  let h='<div class="seg">'+BUILD_CATS.map(([k,n])=>`<button class="${buildCat===k?'on':''}" data-a="bcat" data-v="${k}">${n}</button>`).join('')+'</div>';
   const row=(id,name,sub,cost,lv,act)=>{const lock=lv>S.level;return`<div class="row" ${lock?'style="opacity:.55"':''}>${ic(id)}<div class="tx"><b>${name}</b><small>${lock?'ab Level '+lv:sub}</small></div>${lock?'':`<button class="btn ${S.coins<cost?'off':''}" data-a="build" data-v="${act}">${cost} Münzen</button>`}</div>`;};
-  h+=row('weizen','Feld','Zum Säen und Ernten',fieldCost(),1,'field');
-  h+=`<div class="row"><div class="tx"><b>Land erweitern</b><small>Nach oben, unten oder rechts</small></div><button class="btn sec" data-a="expmenu">Ansehen</button></div>`;
-  h+=row('weg','Weg','Zum Gestalten, zum Beispiel zum Hofladen',PATHC,1,'path');
-  h+=row('m_laden',SHOP.n,'Regal füllen, das Dorf kauft ein',SHOP.c,SHOP.lv,'shop');
-  for(const k in ANIMALS){const a=ANIMALS[k];h+=row(k,a.pen,'Gatter mit 2 Tieren, Platz für '+MAXANI+'. Liefert '+ITEM[a.out].n,a.pc,a.lv,'pen:'+k);}
-  for(const k in TREES){const T=TREES[k];h+=row(k+'_bf',T.tn,'Trägt alle '+dur(T.t)+' 3 '+T.n+', immer wieder',T.c,T.lv,'tree:'+k);}
-  for(const k in MACH){const m=MACH[k];const rs=Object.keys(REC).filter(r=>REC[r].m===k).map(r=>REC[r].n).slice(0,3).join(', ');h+=row('m_'+k,m.n,rs,m.c,m.lv,'m:'+k);}
+  if(buildCat==='land'){h+=row('weizen','Feld','Zum Säen und Ernten',fieldCost(),1,'field');
+    h+=row('weg','Weg','Zum Gestalten, zum Beispiel zum Hofladen',PATHC,1,'path');
+    h+='<p class="hint">Mehr Land kaufst du über die Plus-Knöpfe am Rand des Hofs.</p>';}
+  if(buildCat==='tiere')for(const k in ANIMALS){const a=ANIMALS[k];h+=row(k,a.pen,'Gatter mit 2 Tieren, Platz für '+MAXANI+'. Liefert '+ITEM[a.out].n,a.pc,a.lv,'pen:'+k);}
+  if(buildCat==='baeume')for(const k in TREES){const T=TREES[k];h+=row(k+'_bf',T.tn,'Trägt alle '+dur(T.t)+' 3 '+T.n+', immer wieder',T.c,T.lv,'tree:'+k);}
+  if(buildCat==='gebaeude'){h+=row('m_laden',SHOP.n,'Regal füllen, das Dorf kauft ein',SHOP.c,SHOP.lv,'shop');
+    for(const k in MACH){const m=MACH[k];const rs=Object.keys(REC).filter(r=>REC[r].m===k).map(r=>REC[r].n).slice(0,3).join(', ');h+=row('m_'+k,m.n,rs,m.c,m.lv,'m:'+k);}}
+  if(buildCat!=='land')h+='<p class="hint">Gatter und Gebäude brauchen 2×2 freie Felder. Umstellen geht später jederzeit.</p>';
   return h;});}
 function openCrops(){openSheet('Was säen?',()=>{
   let h='<div class="grid">';for(const k in CROPS){const c=CROPS[k],lock=c.lv>S.level;
@@ -51,9 +54,17 @@ function openOrders(){ordSel=null;openSheet('Auftragstafel',()=>{const t=now();
   if(o&&o.need)h+=`<p>${needs(o.need)}</p><p>Lohn: <b>${o.coins} Münzen</b> und ${o.xp} Erfahrung</p><div class="acts"><button class="btn ${can(o.need)?'':'off'}" data-a="deliver" data-v="${ordSel}">Liefern</button><button class="btn sec" data-a="discard" data-v="${ordSel}">Zettel abnehmen</button></div>`;
   else h+='<p class="hint">Tippe einen Zettel an. Aufträge laufen nie ab. Für jeden erledigten oder abgenommenen Zettel hängt nach einer Weile ein neuer da.</p>';
   return h+'<div class="acts"><button class="btn sec" data-a="move">Tafel umstellen</button></div>';});}
-function openStore(){openSheet('Scheune',()=>{
-  const ids=Object.keys(ITEM).filter(i=>have(i)>0);if(!ids.length)return'<p>Die Scheune ist leer. Platz ist unbegrenzt.</p><div class="acts"><button class="btn sec" data-a="move">Scheune umstellen</button></div>';
-  return'<div class="grid">'+ids.map(i=>`<div class="cell">${ic(i)}${ITEM[i].n}<b>${have(i)}</b></div>`).join('')+'</div><p class="hint">Die Scheune ist unbegrenzt. Überschüsse verkaufst du im Hofladen.</p><div class="acts"><button class="btn sec" data-a="move">Scheune umstellen</button></div>';});}
+/* Scheune: feste Reihenfolge, alles bis zum aktuellen Level erscheint, auch mit 0 */
+function storeGroups(){const L=S.level,g=[['Feldfrüchte',[]],['Tierprodukte',[]],['Obst',[]],['Futter',[]],['Verarbeitete Waren',[]]];
+  const put=(n,id,lv)=>{if(lv<=L||have(id)>0)g[n][1].push(id);};
+  for(const k in CROPS)put(0,k,CROPS[k].lv);
+  for(const a in ANIMALS)put(1,ANIMALS[a].out,ANIMALS[a].lv);
+  for(const k in TREES)put(2,k,TREES[k].lv);
+  for(const k in REC)put(REC[k].feed?3:4,k,REC[k].lv);
+  return g.filter(x=>x[1].length);}
+function openStore(){openSheet('Scheune',()=>
+  storeGroups().map(([t,ids])=>`<p class="gh">${t}</p><div class="grid">`+ids.map(i=>`<div class="cell ${have(i)?'':'zero'}">${ic(i)}${ITEM[i].n}<b>${have(i)}</b></div>`).join('')+'</div>').join('')+
+  '<p class="hint">Die Scheune ist unbegrenzt. Überschüsse verkaufst du im Hofladen.</p><div class="acts"><button class="btn sec" data-a="move">Scheune umstellen</button></div>');}
 function openTree(){openSheet(TREES[S.tiles[cur].kind].tn,()=>{const o=S.tiles[cur],T=TREES[o.kind],t=now(),r=treeReady(o,t);
   return`<div class="row">${ic(o.kind)}<div class="tx"><b>3 ${T.n} alle ${dur(T.t)}</b><small>${r?r*3+' Stück sind reif':'Nächste Ernte in '+fmt(o.start+T.t*MIN-t)}</small></div></div>
   <p class="hint">Der Baum trägt immer wieder und sammelt bis zu 3 Ernten, wenn du länger weg bist.</p><div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>`;});}
@@ -80,7 +91,8 @@ function openHouse(){resetArm=false;openSheet('Dein Wohnhaus',()=>{const z=S.st|
   '<p><b>Deine Hofstatistik</b></p>'+row('Level',S.level)+row('Münzen verdient',z.muenzen||0)+row('Aufträge erledigt',z.auftraege||0)+row('Ernten eingebracht',z.ernten||0)+row('Produkte eingesammelt',z.produkte||0)+row('Kisten im Hofladen verkauft',z.verkauft||0)+row('Hindernisse weggeräumt',z.geraeumt||0)+row('Hof besteht seit',d)+
   `<p><b>Sicherung</b></p>${row('Letzte Sicherung',lb)}<p class="hint">${storeHint()}</p>
   <div class="acts"><button class="btn" data-a="backup">Sicherung speichern</button><button class="btn sec" data-a="restore">Sicherung laden</button></div>
-  <p><b>Mehr</b></p><div class="acts"><button class="btn" data-a="help">So geht das Spiel</button><button class="btn" data-a="playmenu">Spielzeit einstellen</button><button class="btn sec" data-a="transfer">Spielstand übertragen</button><button class="btn sec" data-a="move">Haus umstellen</button><button class="btn red" data-a="reset">${resetArm?'Wirklich alles löschen?':'Neu anfangen'}</button></div>`;});}
+  <p><b>Mehr</b></p><div class="acts"><button class="btn" data-a="help">So geht das Spiel</button><button class="btn" data-a="playmenu">Spielzeit einstellen</button><button class="btn sec" data-a="transfer">Spielstand übertragen</button><button class="btn sec" data-a="move">Haus umstellen</button></div>
+  <p><b>Abstand um Gebäude</b></p><div class="seg">${[['1','schmal'],['2','mittel'],['3','breit']].map(([v,n])=>`<button class="${rand()===v?'on':''}" data-a="rand" data-v="${v}">${n}</button>`).join('')}</div><div class="acts"><button class="btn red" data-a="reset">${resetArm?'Wirklich alles löschen?':'Neu anfangen'}</button></div>`;});}
 
 /* ---------- Sicherung als Datei ---------- */
 const inApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
@@ -149,9 +161,10 @@ function openHelp(){openSheet('So geht das Spiel',()=>`
   <p><b>Bäume:</b> einmal pflanzen, immer wieder ernten.</p>
   <p><b>Land:</b> Hindernisse antippen und wegräumen: sofort gegen Münzen oder kostenlos mit Zeit.</p>
   <p><b>Scheune:</b> dein Lager, unbegrenzt.</p>
-  <p><b>Mehr Land:</b> kaufst du über Bauen dazu, nach oben, unten oder rechts.</p>
+  <p><b>Mehr Land:</b> kaufst du über die Plus-Knöpfe am Rand dazu, nach oben, unten oder rechts.</p>
   <p><b>Dorfleute:</b> laufen nur auf Wegen. Führt ein Weg vom linken Rand bis an den Hofladen, holen sie ihre Einkäufe dort ab.</p>
   <p><b>Spielzeit:</b> Im Wohnhaus kannst du einstellen, wie lange du spielen möchtest. Oben läuft dann eine Uhr mit.</p>
+  <p><b>Umstellen:</b> Etwas antippen und festhalten, dann an den neuen Platz ziehen. Grün heißt: passt. Auch Felder mit Pflanzen ziehen mit um.</p>
   <p><b>Kein Druck:</b> nichts verdirbt, nichts läuft ab.</p>
   <p><b>Sicherung:</b> Dein Hof liegt nur auf diesem Gerät. Im Wohnhaus kannst du ihn als Datei sichern und wieder laden.</p>
   <p><b>Mehrere Spieler:</b> Im Wohnhaus unter „Spieler“ bekommt jeder seinen eigenen Hof. Dann fragt das Spiel beim Start, wer spielt.</p>`);}
@@ -173,7 +186,9 @@ const ACT={
     const z=DIM(obj),here=cur&&!occMap()[cur],k=here?spotNear(cur,z):findSpot(z);
     if(!k){toast(here&&z[0]>1?'Hier ist zu wenig Platz. Gebäude brauchen 2×2 freie Felder.':'Kein freier Platz. Räume erst etwas Land frei.');return;}
     S.coins-=cost;S.tiles[k]=obj;cur=null;closeSheet();done();},
-  plant(v){if(plant(cur,v)){tool=v;closeSheet();done();}},
+  plant(v){if(plant(cur,v)){tool=emptyField()?v:null;closeSheet();done();}},
+  rand(v){setRand(v);drawSheet();},
+  bcat(v){buildCat=v;$('#sheetBody').scrollTop=0;drawSheet();},
   move(){moveSrc=cur;tool=null;closeSheet();render();},
   feed(){const o=S.tiles[cur],a=ANIMALS[o.animal];if(o.fed.length>=MAXFEED){toast('Der Trog ist voll.');return;}
     if(!can({[a.feed]:o.n})){toast('Es fehlt: '+missing({[a.feed]:o.n})+'. Stell es in der Futtermühle her.');return;}
@@ -196,8 +211,8 @@ const ACT={
   play(v){setPlay(+v);},
   playstop(){stopPlay();},
   playmenu(){openPlay();},
-  expand(v){const c=expCost(),b=S.b;if((v==='right'&&b.x1>=MAXW)||(v!=='right'&&b.y1-b.y0>=MAXH))return;if(S.coins<c){toast('Dafür fehlen dir '+(c-S.coins)+' Münzen.');return;}
-    S.coins-=c;expand(v);closeSheet();save(true);buildMap();render();const w=$('#mapWrap');if(v==='up')w.scrollTop=0;else if(v==='down')w.scrollTop=w.scrollHeight;else w.scrollLeft=w.scrollWidth;toast('Dein Hof ist größer geworden.');},
+  expand(v){if(!canExpand(v))return;const c=expCost(v),n=expTiles(v);if(S.coins<c){toast('Dafür fehlen dir '+(c-S.coins)+' Münzen.');return;}
+    S.coins-=c;S.land=(S.land||0)+n;expand(v);closeSheet();save(true);buildMap();render();const w=$('#mapWrap');if(v==='up')w.scrollTop=0;else if(v==='down')w.scrollTop=w.scrollHeight;else w.scrollLeft=w.scrollWidth;toast('Dein Hof ist größer geworden.');},
   pmore(){closeSheet();tool=null;pathTool=true;render();},
   pdel(){if(S.tiles[cur]&&S.tiles[cur].t==='path')delete S.tiles[cur];closeSheet();done();},
   ssel(v){shopSel=shopSel===+v?null:+v;shopPick=null;drawSheet();},

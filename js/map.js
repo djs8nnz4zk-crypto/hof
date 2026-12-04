@@ -4,19 +4,26 @@
 /* ---------- Hofkarte ---------- */
 const tileEl={};let tool=null,moveSrc=null,cur=null,obsSel=null,pathTool=false;
 let TS=40;const GAP=3,STEP=700;
-function sizeMap(){const w=($('#mapWrap').clientWidth||360)-16;TS=Math.max(30,Math.floor((w-(COLS-1)*GAP)/COLS));$('#mapBox').style.setProperty('--ts',TS+'px');}
+/* Feldgröße: hochkant 8 Felder über die Breite; quer (Handy liegt) nach der Höhe, etwa 6 Reihen sichtbar */
+const QUER=matchMedia('(orientation:landscape) and (max-height:520px)');
+function sizeMap(){const wr=$('#mapWrap');
+  if(QUER.matches)TS=Math.max(30,Math.min(64,Math.floor(((wr.clientHeight||300)-8)/6)-GAP));
+  else{const w=(wr.clientWidth||360)-16;TS=Math.max(30,Math.floor((w-(COLS-1)*GAP)/COLS));}
+  $('#mapBox').style.setProperty('--ts',TS+'px');if(S&&S.b)placeEdges();}
 const mapSig=()=>S.b.y0+','+S.b.y1+','+S.b.x1;
 function buildMap(){const m=$('#map'),b=S.b;m.innerHTML='';for(const k in tileEl)delete tileEl[k];m.style.setProperty('--cols',b.x1);
   for(let y=b.y0;y<b.y1;y++)for(let x=0;x<b.x1;x++){const k=x+','+y;const d=document.createElement('div');d.className='tile';d.dataset.k=k;d._x=x;d._y=y;m.appendChild(d);tileEl[k]=d;}
-  m.dataset.sig=mapSig();}
+  m.dataset.sig=mapSig();placeEdges();}
+/* Fertige Ware: oben rechts die Symbole der verschiedenen Sachen, leicht übereinander, ohne Zahl */
+const doneIcons=ids=>'<span class="done">'+ids.slice(0,3).map((id,i)=>`<span style="--i:${i}">${ic(id)}</span>`).join('')+'</span>';
 function tileView(k,o,t){
   if(!o)return['grass',''];
   if(o.t==='field'){if(!o.crop)return['field',''];const c=CROPS[o.crop],left=o.end-t;
     if(left<=0)return['field ripe',ic(o.crop+'_r','big')];
     const p=Math.max(0,Math.min(1,1-left/(c.t*MIN)));
     return['field',`<div class="prog"><i style="width:${Math.round(p*100)}%"></i></div>${p<.34?ic('keim','small'):ic(o.crop+'_j','big')}<span class="chip">${fmt(left)}</span>`];}
-  if(o.t==='pen'){let h='<div class="herd">'+ic(o.animal).repeat(o.n)+'</div>';
-    if(o.ready>0)h+=`<span class="prod">${ic(ANIMALS[o.animal].out)}</span><span class="badge">${o.ready}</span>`;
+  if(o.t==='pen'){let h='<div class="body"><div class="herd">'+ic(o.animal).repeat(o.n)+'</div></div>';
+    if(o.ready>0)h+=doneIcons([ANIMALS[o.animal].out]);
     if(o.fed.length)h+=`<span class="chip">${fmt(o.end-t)}</span>`;else if(!o.ready)h+=`<span class="chip warn">hungrig</span>`;
     return['pen'+(o.ready?' ripe':''),h];}
   if(o.t==='tree'){const r=treeReady(o,t);let h=ic(o.kind+(r?'_bf':'_b'),'big');
@@ -31,8 +38,8 @@ function tileView(k,o,t){
   if(o.t==='barn')return['house',ic('scheune','big')];
   if(o.t==='board'){const n=S.orders.filter(x=>x.need&&can(x.need)).length;return['house'+(n?' ripe':''),ic('tafel','big')+(n?`<span class="badge">${n}</span>`:'')];}
   if(!MACH[o.kind])return['grass',''];
-  let h=ic('m_'+o.kind,'big');const dn=Object.values(o.done).reduce((a,b)=>a+b,0);
-  if(dn)h+=`<span class="badge">${dn}</span>`;
+  let h='<div class="body">'+ic('m_'+o.kind,'big')+'</div>';const dn=Object.keys(o.done).length;
+  if(dn)h+=doneIcons(Object.keys(o.done));
   if(o.queue.length)h+=`<span class="chip">${fmt(o.end-t)}</span>`;else if(!dn)h+=`<span class="chip">frei</span>`;
   return['mach'+(dn?' ripe':''),h];}
 function render(){
@@ -44,7 +51,7 @@ function render(){
   $('#lv').textContent=S.level;$('#coins').textContent=S.coins;
   $('#xpTxt').textContent='Noch '+(xpNeed(S.level)-S.xp)+' Erfahrung bis Level '+(S.level+1);
   $('#xpBar').style.width=Math.min(100,100*S.xp/xpNeed(S.level))+'%';
-  const tb=$('#tool');if(moveSrc){tb.classList.add('on');$('#toolTxt').textContent='Umstellen: Tippe auf einen freien Platz.';$('#toolBtn').textContent='Abbrechen';}
+  const tb=$('#tool');if(moveSrc){tb.classList.add('on');$('#toolTxt').textContent='Umstellen: an den neuen Platz ziehen oder dort hintippen.';$('#toolBtn').textContent='Abbrechen';}
   else if(pathTool){tb.classList.add('on');$('#toolTxt').textContent='Wege bauen: freie Plätze antippen oder darüberwischen. '+PATHC+' Münzen pro Stück.';$('#toolBtn').textContent='Fertig';}
   else if(tool){tb.classList.add('on');$('#toolTxt').innerHTML='Säen: <b>'+CROPS[tool].n+'</b>. Leere Felder antippen oder darüberwischen.';$('#toolBtn').textContent='Fertig';}
   else tb.classList.remove('on');
@@ -52,6 +59,8 @@ function render(){
 
 /* ---------- Aktionen auf der Karte ---------- */
 function harvest(k){const o=S.tiles[k];if(!o||o.t!=='field'||!o.crop||o.end>now())return false;const c=CROPS[o.crop];add(o.crop,2);inc('ernten');floatAt(k,'+2 '+ic(o.crop));o.crop=null;o.end=0;addXp(c.xp);return true;}
+/* Gibt es noch ein leeres Feld? Sonst verschwindet der Sä-Hinweis */
+const emptyField=()=>Object.values(S.tiles).some(o=>o.t==='field'&&!o.crop);
 function plant(k,crop){const o=S.tiles[k];if(!o||o.t!=='field'||o.crop)return false;o.crop=crop;o.end=now()+CROPS[crop].t*MIN;return true;}
 function collectPen(k){const o=S.tiles[k],a=ANIMALS[o.animal];if(!o.ready)return false;inc('produkte',o.ready);add(a.out,o.ready);floatAt(k,'+'+o.ready+' '+ic(a.out));addXp(o.ready*a.xp);o.ready=0;return true;}
 function collectMach(k){const o=S.tiles[k];let txt=[],xp=0;for(const r in o.done){const n=o.done[r];add(r,n);inc('produkte',n);txt.push('+'+n+' '+ic(r));xp+=REC[r].feed?1:n*Math.max(1,Math.round(ITEM[r].v/10));}
@@ -77,9 +86,16 @@ function openObs(){openSheet(OBS[S.tiles[cur].kind].n,()=>{const o=S.tiles[cur];
   h+='</div>';if(busy)h+=`<p class="hint">Du räumst gerade schon etwas anderes weg, noch ${fmt(S.job.end-t)}. Mit Zeit geht immer nur ein Hindernis gleichzeitig.</p>`;
   return h;});}
 function placePath(k){if(S.tiles[k]||occMap()[k])return false;if(S.coins<PATHC){toast('Ein Stück Weg kostet '+PATHC+' Münzen.');return false;}S.coins-=PATHC;S.tiles[k]={t:'path'};return true;}
-function openExpand(){openSheet('Land erweitern',()=>{const b=S.b,c=expCost(),w=b.x1,hh=b.y1-b.y0;
-  const bt=(d,t,ok)=>ok?`<button class="btn ${S.coins<c?'off':''}" data-a="expand" data-v="${d}">${t} · ${c} Münzen</button>`:`<button class="btn off">${t}: größer geht es nicht</button>`;
-  return`<p>Dein Hof ist ${w} Felder breit und ${hh} Felder hoch. Neues Land ist verwildert und muss freigeräumt werden. Jede Erweiterung kostet mehr als die vorige.</p><div class="acts">${bt('up','2 Reihen oben',hh<MAXH)}${bt('down','2 Reihen unten',hh<MAXH)}${bt('right','2 Spalten rechts',w<MAXW)}</div><p class="hint">Nach links geht es nicht, von dort kommt der Weg ins Dorf.</p>`;});}
+const EXP_TXT={up:'2 Reihen oben',down:'2 Reihen unten',right:'2 Spalten rechts'};
+function openExpand(dir){openSheet('Land erweitern',()=>{const n=expTiles(dir),c=expCost(dir);
+  if(!canExpand(dir))return'<p>In diese Richtung ist dein Hof schon so groß, wie es geht.</p>';
+  return`<p><b>${EXP_TXT[dir]}</b>: ${n} neue Felder für <b>${c} Münzen</b>.</p><p class="hint">Neues Land ist verwildert und muss freigeräumt werden. Jedes gekaufte Feld macht das nächste ein bisschen teurer (gerade ${LAND.b+LAND.p*(S.land||0)} Münzen pro Feld).</p>
+  <div class="acts"><button class="btn ${S.coins<c?'off':''}" data-a="expand" data-v="${dir}">Kaufen · ${c} Münzen</button><button class="btn sec" data-a="close">Abbrechen</button></div>`;});}
+/* Rand um die Karte: oben, unten und rechts je 2 Felder Platz mit einem Plus-Knopf zum Erweitern */
+function placeEdges(){const box=$('#mapBox'),w=TS+GAP;box.style.setProperty('--edge',(2*w)+'px');
+  for(const d of['up','down','right']){let e=box.querySelector('.edge.'+d);
+    if(!e){e=document.createElement('button');e.className='edge '+d;e.setAttribute('aria-label','Land erweitern: '+EXP_TXT[d]);e.innerHTML='<span>+</span>';e.addEventListener('click',()=>{tickAll();openExpand(d);});box.appendChild(e);}
+    e.style.display=canExpand(d)?'':'none';}}
 function openPath(){openSheet('Weg',()=>'<p>Wege sind nur zum Gestalten da. Du kannst darauf nichts bauen.</p><div class="acts"><button class="btn sec" data-a="pmore">Mehr Wege bauen</button><button class="btn sec" data-a="pdel">Dieses Stück entfernen</button></div>');}
 function openMail(){openSheet('Briefkasten',()=>'<p>Noch ist keine Post da.</p><div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>');}
 function done(){save(true);render();drawSheet();}
@@ -95,7 +111,7 @@ function tapTile(k){
   if(o.t==='path'){cur=k;openPath();return;}
   if(o.t==='mail'){cur=k;openMail();return;}
   if(o.t==='field'){
-    if(!o.crop){if(tool){plant(k,tool);done();}else{cur=k;openCrops();}return;}
+    if(!o.crop){if(tool){plant(k,tool);if(!emptyField())tool=null;done();}else{cur=k;openCrops();}return;}
     if(harvest(k)){done();return;}
     toast(CROPS[o.crop].n+': noch '+fmt(o.end-now()));return;}
   if(o.t==='tree'){if(harvestTree(k)){done();return;}cur=k;openTree();return;}
@@ -105,12 +121,50 @@ function tapTile(k){
 }
 /* Wischen über mehrere Felder: ernten oder säen, ohne dass die Karte scrollt */
 let drag=null,skipClick=0;
-function dragApply(k){if(!k||drag.seen[k])return;drag.seen[k]=1;if(drag.mode==='w'?placePath(k):drag.mode==='h'?harvest(k):plant(k,tool)){save(true);render();}}
+function dragApply(k){if(!k||drag.seen[k]||(drag.mode==='p'&&!tool))return;drag.seen[k]=1;if(drag.mode==='w'?placePath(k):drag.mode==='h'?harvest(k):plant(k,tool)){if(drag.mode==='p'&&!emptyField())tool=null;save(true);render();}}
 const mapEl=$('#map');
-mapEl.addEventListener('touchstart',e=>{if(moveSrc||e.touches.length>1)return;const el=e.target.closest('.tile');if(!el)return;const k=el.dataset.k,o=S.tiles[k];
-  let mode=null;if(!o){if(pathTool)mode='w';}else if(o.t==='field'){if(o.crop&&o.end<=now())mode='h';else if(!o.crop&&tool)mode='p';}if(!mode)return;
+
+/* ---------- Umstellen durch Ziehen ----------
+   Antippen und festhalten (oder „Umstellen“ im Fenster, dann ziehen): Das Teil hängt am Finger.
+   Grün = passt, rot = passt nicht. Loslassen auf Rot lässt es auf dem alten Platz. */
+let mv=null,press=null,lastTouch=0;const LONG=450;
+const canMove=o=>o&&o.t!=='obs'&&o.t!=='path';
+function mapCell(cx,cy){const r=mapEl.getBoundingClientRect(),w=TS+GAP;return[Math.floor((cx-r.left)/w),Math.floor((cy-r.top)/w)+S.b.y0];}
+function mvStart(k,cx,cy){const o=S.tiles[k],el=tileEl[k];if(!canMove(o)||!el)return false;
+  const[x,y]=k.split(',').map(Number),[px,py]=mapCell(cx,cy),d=DIM(o),w=TS+GAP;
+  moveSrc=k;tool=null;pathTool=false;closeSheet();render();
+  const g=document.createElement('div');g.className=el.className.replace(/\b(sel|ripe)\b/g,'')+' ghost';g.innerHTML=el.innerHTML;
+  g.style.width=(d[0]*w-GAP)+'px';g.style.height=(d[1]*w-GAP)+'px';$('#walk').appendChild(g);
+  mv={k,o,d,gx:Math.max(0,Math.min(d[0]-1,px-x)),gy:Math.max(0,Math.min(d[1]-1,py-y)),x,y,ok:true,g};
+  document.body.classList.add('dragging');mvPlace(x,y);return true;}
+function mvPlace(x,y){mv.x=x;mv.y=y;mv.ok=fits(x,y,mv.d,occMap(mv.k));const w=TS+GAP;
+  mv.g.style.transform='translate('+(x*w)+'px,'+((y-S.b.y0)*w)+'px)';mv.g.classList.toggle('bad',!mv.ok);}
+function mvMove(cx,cy){const wr=$('#mapWrap'),r=wr.getBoundingClientRect(),m=48;
+  if(cy<r.top+m)wr.scrollTop-=10;else if(cy>r.bottom-m)wr.scrollTop+=10;if(cx<r.left+m)wr.scrollLeft-=10;else if(cx>r.right-m)wr.scrollLeft+=10;
+  const[px,py]=mapCell(cx,cy),x=px-mv.gx,y=py-mv.gy;if(x!==mv.x||y!==mv.y)mvPlace(x,y);}
+function mvEnd(){const m=mv;mv=null;m.g.remove();document.body.classList.remove('dragging');skipClick=now()+400;
+  const[x0,y0]=m.k.split(',').map(Number);
+  if(m.x===x0&&m.y===y0){render();return;}  /* nicht bewegt: Umstellen bleibt an, Ziel antippen geht auch */
+  if(!m.ok){moveSrc=null;render();toast('Dort ist kein Platz. Es bleibt, wo es war.');return;}
+  delete S.tiles[m.k];S.tiles[m.x+','+m.y]=m.o;moveSrc=null;done();}
+function pressStart(k,cx,cy){pressEnd();if(tool||pathTool)return;if(moveSrc===k){mvStart(k,cx,cy);return;}
+  if(!canMove(S.tiles[k]))return;press={k,cx,cy,t:setTimeout(()=>{const p=press;press=null;if(p)mvStart(p.k,p.cx,p.cy);},LONG)};}
+function pressMove(cx,cy){if(press&&Math.hypot(cx-press.cx,cy-press.cy)>10)pressEnd();}
+function pressEnd(){if(press){clearTimeout(press.t);press=null;}}
+
+mapEl.addEventListener('touchstart',e=>{lastTouch=now();if(e.touches.length>1){pressEnd();return;}const el=e.target.closest('.tile');if(!el)return;const k=el.dataset.k,o=S.tiles[k],p=e.touches[0];
+  if(moveSrc){if(moveSrc===k){e.preventDefault();mvStart(k,p.clientX,p.clientY);}return;}
+  let mode=null;if(!o){if(pathTool)mode='w';}else if(o.t==='field'){if(o.crop&&o.end<=now())mode='h';else if(!o.crop&&tool)mode='p';}
+  if(!mode){pressStart(k,p.clientX,p.clientY);return;}
   e.preventDefault();skipClick=now()+600;drag={mode,seen:{}};dragApply(k);},{passive:false});
-mapEl.addEventListener('touchmove',e=>{if(!drag)return;e.preventDefault();const p=e.touches[0];const el=document.elementFromPoint(p.clientX,p.clientY);const t=el&&el.closest('.tile');if(t)dragApply(t.dataset.k);},{passive:false});
-const endDrag=()=>{drag=null;};mapEl.addEventListener('touchend',endDrag);mapEl.addEventListener('touchcancel',endDrag);
+mapEl.addEventListener('touchmove',e=>{const p=e.touches[0];
+  if(mv){e.preventDefault();mvMove(p.clientX,p.clientY);return;}pressMove(p.clientX,p.clientY);
+  if(!drag)return;e.preventDefault();const el=document.elementFromPoint(p.clientX,p.clientY);const t=el&&el.closest('.tile');if(t)dragApply(t.dataset.k);},{passive:false});
+const endDrag=()=>{drag=null;pressEnd();if(mv)mvEnd();};mapEl.addEventListener('touchend',endDrag);mapEl.addEventListener('touchcancel',endDrag);
+/* Maus (Mac/PC): gleiches Verhalten; Mausereignisse direkt nach Berührungen ignorieren */
+mapEl.addEventListener('mousedown',e=>{if(now()-lastTouch<800||e.button)return;const el=e.target.closest('.tile');if(!el)return;
+  if(moveSrc&&moveSrc===el.dataset.k){e.preventDefault();mvStart(el.dataset.k,e.clientX,e.clientY);}else if(!moveSrc)pressStart(el.dataset.k,e.clientX,e.clientY);});
+window.addEventListener('mousemove',e=>{if(now()-lastTouch<800)return;if(mv)mvMove(e.clientX,e.clientY);else pressMove(e.clientX,e.clientY);});
+window.addEventListener('mouseup',()=>{if(now()-lastTouch<800)return;pressEnd();if(mv)mvEnd();});
 mapEl.addEventListener('click',e=>{if(now()<skipClick)return;const el=e.target.closest('.tile');if(el)tapTile(el.dataset.k);});
 $('#toolBtn').addEventListener('click',()=>{tool=null;moveSrc=null;pathTool=false;render();});

@@ -49,6 +49,8 @@ const crateCost=o=>40+20*(o.slots.length-SHOP.start);
 const OBS={moos:{n:'Moos',e:'🍀',c:2,m:5},busch:{n:'Busch',e:'🌿',c:4,m:15},stamm:{n:'Baumstamm',e:'🪵',c:6,m:30},stein:{n:'Stein',e:'🪨',c:10,m:60},
   totholz:{n:'Umgestürzter Baum',e:'🌲',c:40,m:120,big:1},fels:{n:'Felsbrocken',e:'⛰️',c:60,m:240,big:1}};
 const PATHC=2;
+/* Land: jedes gekaufte Feld kostet LAND.b + LAND.p × (schon gekaufte Felder); eine Erweiterung kostet die Summe ihrer Felder */
+const LAND={b:6,p:1};
 const MACH={
   muehle:{n:'Futtermühle',e:'⚙️',lv:1,c:30},
   baeckerei:{n:'Bäckerei',e:'🥖',lv:2,c:40},
