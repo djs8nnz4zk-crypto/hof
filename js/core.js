@@ -1,5 +1,5 @@
 "use strict";
-/* Hannas Hof · Helfer, Spielstand, Speichern, Zeit, Level */
+/* Sonnenacker · Helfer, Spielstand, Speichern, Zeit, Level */
 
 /* ---------- Helfer ---------- */
 const $=s=>document.querySelector(s);
@@ -69,7 +69,8 @@ function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.l
 /* ---------- Spielstand prüfen und auf die aktuelle Fassung bringen ----------
    Jeder Stand von außen (Browser-Speicher, Übertragungs-Code, Sicherungsdatei) läuft durch upgrade().
    Regeln für künftige Änderungen:
-   - SAVE (der Speicher-Schlüssel) bleibt für immer gleich, die Fassung steht nur im Feld v.
+   - SAVE (der Speicher-Schlüssel) bleibt ab jetzt gleich, die Fassung steht nur im Feld v.
+     (Einmal umbenannt: OLD_SAVE wird gelesen, solange unter SAVE noch nichts liegt, und bleibt als Kopie liegen.)
    - Ändert sich das Format, SAVE_V erhöhen und in MIGR einen Schritt von der alten Fassung eintragen.
    - IDs in data.js (Pflanzen, Waren, Gebäude …) nie umbenennen oder löschen, ohne einen MIGR-Schritt. */
 const SAVE_V=2;
@@ -107,7 +108,7 @@ function takeOver(c){const r=upgrade(c);if(r.err)return r.err;const old=S;
 
 /* Speichern. Konnte ein vorhandener Stand nicht gelesen werden, wird nie darübergeschrieben. */
 let saveBlocked=false,loadProblem=null;
-function loadLocal(){let j=null;try{j=localStorage.getItem(SAVE);}catch(e){return null;}if(!j)return null;
+function loadLocal(){let j=null;try{j=localStorage.getItem(SAVE)||localStorage.getItem(OLD_SAVE);}catch(e){return null;}if(!j)return null;
   const r=upgrade(parseSave(j));if(!r.err)return r.s;
   keepRaw(j);saveBlocked=true;loadProblem=r.err;return null;}
 /* Unlesbaren Stand unter eigenem Schlüssel aufheben, ohne frühere Sicherungen zu überschreiben */

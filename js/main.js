@@ -1,5 +1,5 @@
 "use strict";
-/* Hannas Hof · Start */
+/* Sonnenacker · Start */
 
 $('#buildBtn').innerHTML=ic('bauen')+'<span>Bauen</span>';
 $('#timerIc').innerHTML=ic('uhr');$('#timer').addEventListener('click',openPlay);

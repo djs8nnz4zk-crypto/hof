@@ -1,5 +1,5 @@
 "use strict";
-/* Hannas Hof · Spielzeit-Uhr */
+/* Sonnenacker · Spielzeit-Uhr */
 
 /* ---------- Spielzeit: das Spiel schaut für dich auf die Uhr ---------- */
 let playEnd=0,playLen=0,playWarned=false;

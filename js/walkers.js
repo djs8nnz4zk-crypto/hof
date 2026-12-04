@@ -1,5 +1,5 @@
 "use strict";
-/* Hannas Hof · Dorfleute auf den Wegen */
+/* Sonnenacker · Dorfleute auf den Wegen */
 
 /* ---------- Dorfleute: laufen nur auf Wegen, kommen von links und gehen wieder ---------- */
 const walkers=[];const sleep=ms=>new Promise(r=>setTimeout(r,ms));

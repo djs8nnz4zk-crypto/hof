@@ -1,5 +1,5 @@
 "use strict";
-/* Hannas Hof · Bottom-Sheets und Aktionen (ACT) */
+/* Sonnenacker · Bottom-Sheets und Aktionen (ACT) */
 
 /* ---------- Bottom-Sheets ---------- */
 let sheetFn=null,sheetStatic=false,sheetModal=false;
@@ -91,7 +91,7 @@ const day=t=>new Date(t).toISOString().slice(0,10);
 async function shareFile(name,text){const f=new File([text],name,{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return true;}catch(e){if(e&&e.name==='AbortError')return false;}}
   const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);return true;}
-async function backupNow(){S.lastBackup=now();const ok=await shareFile('hannas-hof-'+day(now())+'.json',JSON.stringify(S));
+async function backupNow(){S.lastBackup=now();const ok=await shareFile('sonnenacker-'+day(now())+'.json',JSON.stringify(S));
   if(ok){save(true);toast('Sicherung erstellt');}else delete S.lastBackup;drawSheet();}
 /* Datei wählen → Vorschau → erst nach Bestätigung laden */
 let pendingLoad=null;
@@ -194,7 +194,7 @@ const ACT={
   restore(){fileIn.click();},
   restoreGo(){if(pendingLoad){const c=pendingLoad;pendingLoad=null;loadFrom(c);}},
   reload(){location.reload();},
-  rawsave(){let j=null;try{j=localStorage.getItem(SAVE+'-gesichert')||localStorage.getItem(SAVE);}catch(e){}if(j)shareFile('hannas-hof-alt-'+day(now())+'.json',j);},
+  rawsave(){let j=null;try{j=localStorage.getItem(SAVE+'-gesichert')||localStorage.getItem(OLD_SAVE+'-gesichert')||localStorage.getItem(SAVE)||localStorage.getItem(OLD_SAVE);}catch(e){}if(j)shareFile('sonnenacker-alt-'+day(now())+'.json',j);},
   unblock(){saveBlocked=false;loadProblem=null;$('#sheet').classList.remove('nox');closeSheet();save(true);render();if(S.fresh)openWelcome();},
   reset(){if(!resetArm){resetArm=true;drawSheet();return;}S=newGame();delete S.fresh;adopt();tool=null;moveSrc=null;closeSheet();save(true);buildMap();render();}
 };

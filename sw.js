@@ -1,7 +1,7 @@
-// Hannas Hof: hält das Spiel offline verfügbar. Online wird zuerst die neueste Fassung geholt.
+// Sonnenacker: hält das Spiel offline verfügbar. Online wird zuerst die neueste Fassung geholt.
 // Der Block zwischen den Markierungen wird von tools/aktualisieren.py geschrieben – nicht von Hand ändern.
 /* DATEILISTE-START */
-const CACHE='hannas-hof-0003c0d442';
+const CACHE='sonnenacker-6b59d91254';
 const FILES=['./',
 'css/style.css',
 'fonts/OFL.txt',
@@ -174,7 +174,7 @@ self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE)
   .then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 // Alte Fassungen wegräumen
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys()
-  .then(ks=>Promise.all(ks.filter(k=>k.startsWith('hannas-hof-')&&k!==CACHE).map(k=>caches.delete(k))))
+  .then(ks=>Promise.all(ks.filter(k=>(k.startsWith('sonnenacker-')||k.startsWith('hannas-hof-'))&&k!==CACHE).map(k=>caches.delete(k))))
   .then(()=>self.clients.claim()));});
 // Nur eigene Dateien: zuerst Netz (beim Server nachfragen, ob neu), sonst aus dem eigenen Cache.
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;

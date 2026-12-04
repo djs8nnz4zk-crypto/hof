@@ -1,5 +1,5 @@
 "use strict";
-/* Hannas Hof · Bilder und Spieldaten (Pflanzen, Tiere, Bäume, Gebäude, Rezepte) */
+/* Sonnenacker · Bilder und Spieldaten (Pflanzen, Tiere, Bäume, Gebäude, Rezepte) */
 
 /* ---------- Bilder: img/<id>.png, sofern die ID in js/assets.js steht. Sonst Platzhalter-Emoji. ---------- */
 const ASSETS=new Set(window.HOF_ASSETS||[]);
@@ -9,7 +9,9 @@ const cssSrc=id=>new URL(src(id),document.baseURI).href;
 const COIN=()=>ASSETS.has('muenze')?'<img class="cn" src="'+src('muenze')+'" alt="Münzen">':'<span class="coin cn"></span>';
 
 /* ---------- Spieldaten ---------- */
-const MIN=60000, COLS=8, MAXQ=9, MAXFEED=3, MAXORD=6, MAXANI=6, SAVE='hannas-hof-v1';
+const MIN=60000, COLS=8, MAXQ=9, MAXFEED=3, MAXORD=6, MAXANI=6, SAVE='sonnenacker';
+/* Früherer Speicher-Schlüssel (vor Dezember 2026): Stände von dort werden einmal übernommen */
+const OLD_SAVE='hannas-hof-v1';
 const CROPS={
   weizen:{n:'Weizen',e:'🌾',lv:1,t:2,v:2,xp:1},
   mais:{n:'Mais',e:'🌽',lv:1,t:5,v:4,xp:1},

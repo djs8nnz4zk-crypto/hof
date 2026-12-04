@@ -1,5 +1,5 @@
 "use strict";
-/* Hannas Hof · Hofkarte und Aktionen auf der Karte */
+/* Sonnenacker · Hofkarte und Aktionen auf der Karte */
 
 /* ---------- Hofkarte ---------- */
 const tileEl={};let tool=null,moveSrc=null,cur=null,obsSel=null,pathTool=false;
