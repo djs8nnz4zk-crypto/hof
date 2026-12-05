@@ -29,7 +29,7 @@ function newGame(){
   const t={'6,4':{t:'house'},'1,4':{t:'board'},'2,3':{t:'barn'}};
   for(let x=0;x<6;x++)t[x+',5']={t:'path'};
   for(const k of['0,6','1,6','2,6','0,7','1,7','2,7'])t[k]={t:'field',crop:null,end:0};
-  return{v:1,map:2,b:{y0:0,y1:10,x1:COLS},genRows:8,topGen:1,fresh:true,coins:50,xp:0,level:1,items:{},tiles:t,orders:[],st:{seit:now()},savedAt:0};
+  return{v:SAVE_V,map:2,b:{y0:0,y1:10,x1:COLS},genRows:8,topGen:1,fresh:true,coins:50,xp:0,level:1,items:{},tiles:t,orders:[],st:{seit:now()},savedAt:0};
 }
 const inc=(k,n)=>{if(!S.st)S.st={seit:now()};S.st[k]=(S.st[k]||0)+(n==null?1:n);if(k==='muenzen')dayAdd(1,n);};
 /* Erfahrung und Münzen je Kalendertag (S.st.tag['2026-12-04']=[Erfahrung, Münzen]), die letzten 60 Spieltage.
@@ -101,7 +101,7 @@ function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.l
      (Einmal umbenannt: OLD_SAVE wird gelesen, solange unter SAVE noch nichts liegt, und bleibt als Kopie liegen.)
    - Ändert sich das Format, SAVE_V erhöhen und in MIGR einen Schritt von der alten Fassung eintragen.
    - IDs in data.js (Pflanzen, Waren, Gebäude …) nie umbenennen oder löschen, ohne einen MIGR-Schritt. */
-const SAVE_V=4;
+const SAVE_V=5;
 /* Frühere Freischalt-Level, nur für die Migration: OLD_LV bis November 2026 (MIGR 2 → 3),
    LV3 = Levelplan vom 04.12.2026, bevor die ersten Level gestreckt wurden (MIGR 3 → 4) */
 const LV3='laden:1 weizen:1 mais:1 karotte:2 soja:3 zuckerrohr:6 kuerbis:10 kartoffel:15 erdbeere:22 tomate:27 a_huhn:1 a_kuh:3 a_schwein:8 a_schaf:19 a_ziege:32 t_apfel:4 t_kirsche:10 t_birne:19 t_pflaume:24 t_kakao:34 m_muehle:1 m_baeckerei:2 m_molkerei:4 m_zuckermuehle:7 m_popcorn:11 m_grill:13 m_kuchenofen:20 m_webstuhl:25 m_saftpresse:32 m_einkochen:9 m_schoko:39 r_hfutter:1 r_kfutter:3 r_sfutter:8 r_schfutter:19 r_zfutter:32 r_brot:2 r_maisbrot:5 r_sahne:4 r_butter:6 r_kaese:8 r_zkaese:35 r_zucker:7 r_sirup:13 r_keks:14 r_popcorn:11 r_bpopcorn:16 r_spiegelei:13 r_ofenkartoffel:16 r_kkuchen:20 r_kukuchen:22 r_schal:25 r_pullover:28 r_ksaft:32 r_tsaft:33 r_esaft:36 r_marmelade:23 r_muffin:9 r_apfelkuchen:12 r_kirschkuchen:17 r_schokomuffin:36 r_schokokuchen:40 r_apfelmus:9 r_kuerbissuppe:12 r_kirschmarmelade:14 r_kartoffeleintopf:18 r_birnenglas:20 r_pflaumenmus:26 r_schokomilch:37 r_schokolade:39 r_pralinen:40 r_bohneneintopf:29';
@@ -113,7 +113,10 @@ const MIGR={
   /* 2 → 3: Der Levelplan schiebt vieles auf spätere Level. Was der Hof schon freigeschaltet hatte, bleibt frei (s.frei). */
   2:s=>keepFree(s,OLD_LV),
   /* 3 → 4: Die ersten Level sind gestreckt (Level 1 nur Felder). Auch hier bleibt Freigeschaltetes frei. */
-  3:s=>keepFree(s,LV3)
+  3:s=>keepFree(s,LV3),
+  /* Neue Höfe starteten bis Fassung 4 versehentlich mit v:1 und liefen so durch 2 und 3: Wer nach dem Strecken
+     der ersten Level (05.12.2026, 06:25) neu angefangen hat, bekam Hühner, Futtermühle und Hofladen geschenkt. */
+  4:s=>{if(s.st&&+s.st.seit>=1796448308000)delete s.frei;}
 };
 function keepFree(s,table){const L=Number(s.level)||1,f=s.frei&&typeof s.frei==='object'&&!Array.isArray(s.frei)?s.frei:{};
   for(const x of table.split(' ')){const[k,v]=x.split(':');if(+v<=L&&!unlocked(newLv(k),k,{level:L}))f[k]=1;}
