@@ -153,6 +153,13 @@ p{margin:0}
 #buildBtn .ic{width:36px;height:36px}
 #buildBtn .em{font-size:26px}
 #mapWrap{padding-bottom:96px}
+/* Zoom: Knöpfe nur am Rechner (Maus/Trackpad); weit heraus werden Schilder kleiner oder verschwinden */
+#zoomBtns{position:absolute;left:12px;bottom:14px;display:none;flex-direction:column;gap:6px}
+#zoomBtns button{width:40px;height:40px;border-radius:50%;background:var(--cream);border:3px solid var(--wood);color:var(--wood-dk);font-size:24px;font-weight:800;line-height:1;padding:0;box-shadow:0 3px 0 var(--wood-dk)}
+@media (hover:hover) and (pointer:fine){#zoomBtns{display:flex}}
+.klein .chip{font-size:8px;padding:2px 4px}
+.klein .badge{transform:scale(.7);transform-origin:top right}
+.winzig .chip,.winzig .badge{display:none}
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;border-radius:14px;background:var(--wood);border:5px solid var(--wood-dk)}
 .note{position:relative;min-height:96px;border-radius:4px;background:#fffbe9;box-shadow:0 3px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px 5px;font-size:12px;color:var(--ink);text-align:center}
 .note:nth-child(odd){transform:rotate(-1.5deg)}
@@ -185,6 +192,12 @@ p{margin:0}
 
 /* Überschriften in Listen (Scheune) und Reiter (Baumenü) */
 .gh{font-weight:800;margin-top:4px}
+.row.hb{padding:6px 10px}
+.row.hb small{display:block}
+button.row.tap{width:100%;text-align:left;font:inherit;color:inherit}
+.row .mehr{margin-left:auto;font-size:26px;opacity:.5}
+.row.nx{border-color:var(--ok)}
+.lvn{min-width:34px;text-align:center;font-size:18px}
 .cell.zero{opacity:.45}
 .seg{display:flex;gap:4px;background:#ecd9a6;border-radius:12px;padding:4px;position:sticky;top:-6px;z-index:2}
 .seg button{flex:1;min-width:0;border-radius:9px;padding:7px 2px;font-weight:700;font-size:15px;background:none}
@@ -218,7 +231,9 @@ p{margin:0}
 .edge.down{left:4px;right:var(--edge);bottom:6px;height:calc(var(--edge) - 12px)}
 .edge.right{right:6px;top:var(--edge);bottom:var(--edge);width:calc(var(--edge) - 12px)}
 /* Plus zum Erweitern: dezent im Ton der gestrichelten Linie, ohne Grund und Schatten */
-.edge span{width:56px;height:56px;color:rgba(255,255,255,.45);font-size:46px;font-weight:700;line-height:56px}
+.edge.zu{z-index:2}
+.tile.zu{background:transparent}
+.edge span{width:56px;height:56px;color:rgba(255,255,255,.45);font-size:min(46px,calc(var(--edge) * .5));font-weight:700;line-height:56px;text-align:center}
 
 /* Umstellen durch Ziehen */
 #map{-webkit-touch-callout:none}

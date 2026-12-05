@@ -19,4 +19,5 @@ async function spawnWalker(npc,toShop){if(walkers.length>=4||document.hidden)ret
   for(const k of r.slice(0,-1).reverse()){put(pos(k));await sleep(STEP);}
   const pe=pos(r[0]);put([pe[0]-TS-GAP,pe[1]]);await sleep(STEP);el.remove();walkers.splice(walkers.indexOf(el),1);}
 function walkTick(){let n=0;for(const k in S.tiles){const o=S.tiles[k];if(o.t!=='shop')continue;for(const x of o.slots)if(x&&now()>=x.sellAt&&!x.w){x.w=1;if(n<3){const i=BUYERS.indexOf(x.buyer);setTimeout(()=>spawnWalker(i>=0?i:rnd(0,BUYERS.length-1),true),n*2600);}n++;}}
-  if(!n&&walkers.length<2&&Math.random()<1/25)spawnWalker(rnd(0,BUYERS.length-1),false);}
+  /* Spaziergänger ohne Einkauf: selten (im Schnitt alle zweieinhalb Minuten) und nur, wenn gerade niemand unterwegs ist */
+  if(!n&&!walkers.length&&Math.random()<1/150)spawnWalker(rnd(0,BUYERS.length-1),false);}

@@ -70,15 +70,29 @@ function ensureLand(){const b=S.b;if(S.genRows==null)S.genRows=b.y1;
   if(!S.big){S.big=1;placeBig(0,b.x1-2,8,b.y1-2);}}
 /* Land dazukaufen: nach oben, unten oder rechts. Links bleibt der Zugang über den Weg. */
 const MAXW=16,MAXH=26;
-/* Wie viele Felder eine Erweiterung bringt und was sie kostet (Preis steigt mit jedem gekauften Feld) */
-const expTiles=dir=>dir==='right'?2*(S.b.y1-S.b.y0):2*S.b.x1;
-const canExpand=dir=>dir==='right'?S.b.x1<MAXW:S.b.y1-S.b.y0<MAXH;
-function expCost(dir){const n=expTiles(dir),i=S.land||0;return n*LAND.b+LAND.p*(n*i+n*(n-1)/2);}
-function expand(dir){const b=S.b;
-  if(dir==='up'){b.y0-=2;wild(0,b.x1,b.y0,b.y0+2);if(Math.random()<.35)placeBig(0,b.x1-2,b.y0,b.y0);}
-  else if(dir==='down'){const g=b.y1;b.y1+=2;wild(0,b.x1,g,b.y1);S.genRows=b.y1;if(Math.random()<.35)placeBig(0,b.x1-2,g,g);}
-  else{const g=b.x1;b.x1+=2;wild(g,b.x1,b.y0,b.y1);if(Math.random()<.5)placeBig(g,g,b.y0,b.y1-2);}
-  S.exp=(S.exp||0)+1;}
+/* Erweiterungen: Ein neuer Streifen ist 2 Felder tief. Ab 12 Feldern Seitenlänge wird er in Stücke von höchstens
+   11 Feldern Länge geteilt, jedes mit eigenem Plus. Gekauft wird Stück für Stück; die übrigen Stücke des Streifens
+   liegen als gesperrtes Land daneben ({t:'zu',d:Richtung,p:Stück}) und tragen selbst ein Plus. In eine Richtung
+   geht es erst weiter, wenn ihr Streifen ganz gekauft ist. Preis: jedes gekaufte Feld macht das nächste teurer. */
+const EXP_SPLIT=12,EXP_PIECE=11;
+function pieceLens(L){if(L<EXP_SPLIT)return[L];const k=Math.ceil(L/EXP_PIECE),b=Math.floor(L/k),r=L%k;return Array.from({length:k},(_,i)=>b+(i<r?1:0));}
+/* Stücke des nächsten Streifens: Anfang (a) und Länge entlang der Seite (rechts: Reihen, oben/unten: Spalten) */
+function edgePieces(dir){let a=dir==='right'?S.b.y0:0;return pieceLens(dir==='right'?S.b.y1-S.b.y0:S.b.x1).map(len=>{const p={a,len};a+=len;return p;});}
+const zuOpen=dir=>Object.values(S.tiles).some(o=>o.t==='zu'&&o.d===dir);
+const zuCells=id=>Object.keys(S.tiles).filter(k=>S.tiles[k].t==='zu'&&S.tiles[k].p===id);
+const canExpand=dir=>(dir==='right'?S.b.x1<MAXW:S.b.y1-S.b.y0<MAXH)&&!zuOpen(dir);
+function landCost(n){const i=S.land||0;return n*LAND.b+LAND.p*(n*i+n*(n-1)/2);}
+/* Neu gekauftes Land ist verwildert */
+function openLand(cells){if(!cells.length)return;const xs=cells.map(c=>c[0]),ys=cells.map(c=>c[1]),xa=Math.min(...xs),xb=Math.max(...xs)+1,ya=Math.min(...ys),yb=Math.max(...ys)+1;
+  wild(xa,xb,ya,yb);if(Math.random()<.4)placeBig(xa,xb-2,ya,yb-2);}
+/* Neuen Streifen anlegen und Stück i davon kaufen */
+function expand(dir,i){const b=S.b,P=edgePieces(dir),id='e'+((S.exp||0)+1);
+  if(dir==='up')b.y0-=2;else if(dir==='down'){b.y1+=2;S.genRows=b.y1;}else b.x1+=2;
+  const cells=p=>{const c=[];for(let j=p.a;j<p.a+p.len;j++)for(let t=0;t<2;t++)c.push(dir==='right'?[b.x1-2+t,j]:[j,(dir==='up'?b.y0:b.y1-2)+t]);return c;};
+  P.forEach((p,j)=>{if(j!==i)for(const[x,y]of cells(p))S.tiles[x+','+y]={t:'zu',d:dir,p:id+'_'+j};});
+  openLand(cells(P[i]||P[0]));S.exp=(S.exp||0)+1;}
+/* Ein gesperrtes Stück kaufen */
+function buyZu(id){const ks=zuCells(id);for(const k of ks)delete S.tiles[k];openLand(ks.map(k=>k.split(',').map(Number)));return ks.length;}
 /* Gekaufte Felder zählen; ältere Stände: alles über die Startfläche 8×10 gilt als gekauft */
 function countLand(){if(!Number.isFinite(S.land))S.land=Math.max(0,S.b.x1*(S.b.y1-S.b.y0)-80);}
 /* Ältere Spielstände auf die größere Karte mit großen Gebäuden umziehen */
@@ -96,6 +110,11 @@ function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.l
       if(CAFE.furn[c.f[k]]&&Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<CAFE.cols&&y>=0&&y<CAFE.rows)f[x+','+y]=c.f[k];}
     c.f=f;const seen={};c.g=(Array.isArray(c.g)?c.g:[]).filter(g=>g&&typeof g.k==='string'&&CAFE.furn[f[g.k]]==='stuhl'&&!seen[g.k]&&(seen[g.k]=1)&&ITEM[g.w]&&Number.isInteger(g.p)&&g.p>=0&&g.p<18).slice(0,18);
     c.next=Number.isFinite(c.next)?c.next:0;}}
+  /* Lager: nur gültige Gebäude und Gatter, Wege als Anzahl */
+  S.lager=(Array.isArray(S.lager)?S.lager:[]).filter(o=>o&&typeof o==='object'&&((o.t==='m'&&MACH[o.kind])||(o.t==='pen'&&ANIMALS[o.animal]))).slice(0,100).map(o=>{
+    if(o.t==='m'){o.queue=[];o.done={};o.end=0;}else{o.n=Math.max(1,Math.min(MAXANI,Math.floor(+o.n)||1));o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);o.ready=0;o.end=0;}
+    if('st' in o&&o.st!==2&&o.st!==3)delete o.st;return o;});
+  S.wege=Math.max(0,Math.floor(+S.wege)||0);
   /* Futter im Trog muss eine Liste aus Tierzahlen sein (siehe tickPen) */
   for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);
     if('st' in o&&((o.t!=='pen'&&o.t!=='m')||(o.st!==2&&o.st!==3)))delete o.st;}

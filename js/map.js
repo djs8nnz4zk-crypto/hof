@@ -6,14 +6,27 @@ const tileEl={};let tool=null,moveSrc=null,cur=null,obsSel=null,pathTool=false;
 let TS=40;const GAP=3,STEP=700;
 /* Feldgröße: hochkant 8 Felder über die Breite; quer (Handy liegt) nach der Höhe, etwa 6 Reihen sichtbar */
 const QUER=matchMedia('(orientation:landscape) and (max-height:520px)');
-function sizeMap(){const wr=$('#mapWrap');
-  if(QUER.matches)TS=Math.max(30,Math.min(64,Math.floor(((wr.clientHeight||300)-8)/6)-GAP));
-  else{const w=(wr.clientWidth||360)-16;TS=Math.max(30,Math.floor((w-(COLS-1)*GAP)/COLS));}
-  $('#mapBox').style.setProperty('--ts',TS+'px');if(S&&S.b)placeEdges();}
+/* Zoom: Faktor auf die Grundgröße; ganz heraus passt der ganze Hof samt Plus-Rand ins Bild, hinein bis 1,6-fach */
+const ZOOM_KEY=SAVE_BASE+'-zoom',ZOOM_MAX=1.6;let ZOOM=1,tsBase=40,tsMin=30,tsMax=64;
+try{ZOOM=+localStorage.getItem(ZOOM_KEY)||1;}catch(e){}
+function sizeMap(){const wr=$('#mapWrap'),cw=wr.clientWidth||360,ch=wr.clientHeight||300;
+  if(QUER.matches)tsBase=Math.max(30,Math.min(64,Math.floor((ch-8)/6)-GAP));
+  else tsBase=Math.max(30,Math.floor((cw-16-(COLS-1)*GAP)/COLS));
+  const b=S&&S.b,cols=b?b.x1:COLS,rows=b?b.y1-b.y0:8,pb=parseFloat(getComputedStyle(wr).paddingBottom)||8;
+  const fit=Math.floor(Math.min((cw-20)/(cols+2),(ch-8-pb)/(rows+4)))-GAP;
+  tsMin=Math.max(10,Math.min(tsBase,fit));tsMax=Math.round(tsBase*ZOOM_MAX);setTS(Math.round(tsBase*ZOOM));}
+function setTS(n){TS=Math.max(tsMin,Math.min(tsMax,n));const box=$('#mapBox');box.style.setProperty('--ts',TS+'px');
+  box.classList.toggle('klein',TS<26);box.classList.toggle('winzig',TS<18);if(S&&S.b)placeEdges();}
+/* Zoomen um einen Punkt (Bildschirmkoordinaten): der Punkt bleibt unter den Fingern */
+function zoomTo(n,cx,cy){const wr=$('#mapWrap'),r=wr.getBoundingClientRect(),old=TS;
+  if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2;}
+  const ox=cx-r.left,oy=cy-r.top,px=wr.scrollLeft+ox,py=wr.scrollTop+oy;setTS(Math.round(n));if(TS===old)return;
+  const f=(TS+GAP)/(old+GAP);wr.scrollLeft=px*f-ox;wr.scrollTop=py*f-oy;}
+function zoomSave(){ZOOM=TS/tsBase;try{localStorage.setItem(ZOOM_KEY,ZOOM.toFixed(3));}catch(e){}}
 const mapSig=()=>S.b.y0+','+S.b.y1+','+S.b.x1;
 function buildMap(){const m=$('#map'),b=S.b;m.innerHTML='';for(const k in tileEl)delete tileEl[k];m.style.setProperty('--cols',b.x1);
   for(let y=b.y0;y<b.y1;y++)for(let x=0;x<b.x1;x++){const k=x+','+y;const d=document.createElement('div');d.className='tile';d.dataset.k=k;d._x=x;d._y=y;m.appendChild(d);tileEl[k]=d;}
-  m.dataset.sig=mapSig();placeEdges();}
+  m.dataset.sig=mapSig();sizeMap();}
 /* Fertige Ware: oben rechts die Symbole der verschiedenen Sachen, leicht übereinander, ohne Zahl */
 const doneIcons=ids=>'<span class="done">'+ids.slice(0,3).map((id,i)=>`<span style="--i:${i}">${ic(id)}</span>`).join('')+'</span>';
 function tileView(k,o,t){
@@ -36,6 +49,7 @@ function tileView(k,o,t){
   if(o.t==='obs'){if(o.done)return['obs ripe',ic('o_'+o.kind,'big')+'<span class="badge">✓</span>'];
     return['obs',ic('o_'+o.kind,'big')+(S.job&&S.job.k===k?`<span class="chip">${fmt(S.job.end-t)}</span>`:'')];}
   if(o.t==='path')return['path',''];
+  if(o.t==='zu')return['zu',''];
   if(o.t==='mail')return['house',ic('post','big')];
   if(o.t==='house')return['house',ic('haus','big')];
   if(o.t==='barn')return['house',ic('scheune','big')];
@@ -56,7 +70,7 @@ function render(){
   $('#xpTxt').textContent='Noch '+(xpNeed(S.level)-S.xp)+' Erfahrung bis Level '+(S.level+1);
   $('#xpBar').style.width=Math.min(100,100*S.xp/xpNeed(S.level))+'%';
   const tb=$('#tool');if(moveSrc){tb.classList.add('on');$('#toolTxt').textContent='Umstellen: an den neuen Platz ziehen oder dort hintippen.';$('#toolBtn').textContent='Abbrechen';}
-  else if(pathTool){tb.classList.add('on');$('#toolTxt').textContent='Wege bauen: freie Plätze antippen oder darüberwischen. '+PATHC+' Münzen pro Stück.';$('#toolBtn').textContent='Fertig';}
+  else if(pathTool){tb.classList.add('on');$('#toolTxt').textContent='Wege bauen: freie Plätze antippen oder darüberwischen. '+(S.wege>0?S.wege+' aus dem Lager, danach ':'')+PATHC+' Münzen pro Stück.';$('#toolBtn').textContent='Fertig';}
   else if(tool){tb.classList.add('on');$('#toolTxt').innerHTML='Säen: <b>'+CROPS[tool].n+'</b>. Leere Felder antippen oder darüberwischen.';$('#toolBtn').textContent='Fertig';}
   else tb.classList.remove('on');
 }
@@ -92,18 +106,30 @@ function openObs(){openSheet(OBS[S.tiles[cur].kind].n,()=>{const o=S.tiles[cur];
   if(!mine)h+=`<button class="btn sec ${busy?'off':''}" data-a="oclear" data-v="time">Mit Zeit · ${dur(O.m)}</button>`;
   h+='</div>';if(busy)h+=`<p class="hint">Du räumst gerade schon etwas anderes weg, noch ${fmt(S.job.end-t)}. Mit Zeit geht immer nur ein Hindernis gleichzeitig.</p>`;
   return h;});}
-function placePath(k){if(S.tiles[k]||occMap()[k])return false;if(S.coins<PATHC){toast('Ein Stück Weg kostet '+PATHC+' Münzen.');return false;}S.coins-=PATHC;S.tiles[k]={t:'path'};return true;}
+function placePath(k){if(S.tiles[k]||occMap()[k])return false;if(S.wege>0)S.wege--;else{if(S.coins<PATHC){toast('Ein Stück Weg kostet '+PATHC+' Münzen.');return false;}S.coins-=PATHC;}S.tiles[k]={t:'path'};return true;}
 const EXP_TXT={up:'2 Reihen oben',down:'2 Reihen unten',right:'2 Spalten rechts'};
-function openExpand(dir){openSheet('Land erweitern',()=>{const n=expTiles(dir),c=expCost(dir);
-  if(!canExpand(dir))return'<p>In diese Richtung ist dein Hof schon so groß, wie es geht.</p>';
-  return`<p><b>${EXP_TXT[dir]}</b>: ${n} neue Felder für <b>${c} Münzen</b>.</p><p class="hint">Neues Land ist verwildert und muss freigeräumt werden. Jedes gekaufte Feld macht das nächste ein bisschen teurer (gerade ${LAND.b+LAND.p*(S.land||0)} Münzen pro Feld).</p>
-  <div class="acts"><button class="btn ${S.coins<c?'off':''}" data-a="expand" data-v="${dir}">Kaufen · ${c} Münzen</button><button class="btn sec" data-a="close">Abbrechen</button></div>`;});}
-/* Rand um die Karte: oben, unten und rechts je 2 Felder Platz mit einem Plus-Knopf zum Erweitern */
-function placeEdges(){const box=$('#mapBox'),w=TS+GAP;box.style.setProperty('--edge',(2*w)+'px');
-  for(const d of['up','down','right']){let e=box.querySelector('.edge.'+d);
-    if(!e){e=document.createElement('button');e.className='edge '+d;e.setAttribute('aria-label','Land erweitern: '+EXP_TXT[d]);e.innerHTML='<span>+</span>';e.addEventListener('click',()=>{tickAll();openExpand(d);});box.appendChild(e);}
-    e.style.display=canExpand(d)?'':'none';}}
-function openPath(){openSheet('Weg',()=>'<p>Wege sind nur zum Gestalten da. Du kannst darauf nichts bauen.</p><div class="acts"><button class="btn sec" data-a="pmore">Mehr Wege bauen</button><button class="btn sec" data-a="pdel">Dieses Stück entfernen</button></div>');}
+/* v: 'right:0' = Stück 0 des nächsten Streifens rechts, 'zu:e3_1' = gesperrtes Stück, das schon daliegt */
+function expInfo(v){if(v.startsWith('zu:')){const n=zuCells(v.slice(3)).length;return{n,ok:n>0,t:'Ein Stück Land, das noch fehlt'};}
+  const[dir,i]=v.split(':'),P=edgePieces(dir),p=P[+i]||P[0];return{n:2*p.len,ok:canExpand(dir),t:EXP_TXT[dir]+(P.length>1?' (Stück '+(+i+1)+' von '+P.length+')':'')};}
+function openExpand(v){openSheet('Land erweitern',()=>{const e=expInfo(v),c=landCost(e.n);
+  if(!e.ok)return'<p>In diese Richtung ist dein Hof schon so groß, wie es geht.</p>';
+  return`<p><b>${e.t}</b>: ${e.n} neue Felder für <b>${c} Münzen</b>.</p><p class="hint">Neues Land ist verwildert und muss freigeräumt werden. Jedes gekaufte Feld macht das nächste ein bisschen teurer (gerade ${LAND.b+LAND.p*(S.land||0)} Münzen pro Feld).</p>
+  <div class="acts"><button class="btn ${S.coins<c?'off':''}" data-a="expand" data-v="${v}">Kaufen · ${c} Münzen</button><button class="btn sec" data-a="close">Abbrechen</button></div>`;});}
+/* Plus-Knöpfe: am Rand je Stück des nächsten Streifens, dazu über jedem gesperrten Stück auf der Karte */
+function placeEdges(){const box=$('#mapBox'),w=TS+GAP,E=2*w,b=S.b;box.style.setProperty('--edge',E+'px');
+  const want=[];
+  for(const d of['up','down','right']){if(!canExpand(d))continue;edgePieces(d).forEach((p,i)=>{const r=p.len*w-GAP;
+    want.push(['edge '+d,d+':'+i,EXP_TXT[d],d==='right'?{right:'6px',width:(E-12)+'px',top:(E+(p.a-b.y0)*w)+'px',height:r+'px'}:
+      {left:(4+p.a*w)+'px',width:r+'px',height:(E-12)+'px',[d==='up'?'top':'bottom']:'6px'}]);});}
+  const zs={};for(const k in S.tiles){const o=S.tiles[k];if(o.t!=='zu')continue;const[x,y]=k.split(',').map(Number),z=zs[o.p]||(zs[o.p]={x0:x,x1:x,y0:y,y1:y});
+    z.x0=Math.min(z.x0,x);z.x1=Math.max(z.x1,x);z.y0=Math.min(z.y0,y);z.y1=Math.max(z.y1,y);}
+  for(const id in zs){const z=zs[id];want.push(['edge zu','zu:'+id,'Fehlendes Stück Land',{left:(4+z.x0*w)+'px',top:(E+(z.y0-b.y0)*w)+'px',width:((z.x1-z.x0+1)*w-GAP)+'px',height:((z.y1-z.y0+1)*w-GAP)+'px'}]);}
+  const sig=JSON.stringify(want);if(box._edges===sig)return;box._edges=sig;
+  box.querySelectorAll('.edge').forEach(e=>e.remove());
+  for(const[cls,v,lbl,st]of want){const e=document.createElement('button');e.className=cls;e.dataset.v=v;e.setAttribute('aria-label','Land erweitern: '+lbl);
+    e.innerHTML='<span>+</span>';e.style.cssText='left:auto;right:auto;top:auto;bottom:auto';Object.assign(e.style,st);
+    e.addEventListener('click',()=>{tickAll();openExpand(v);});box.appendChild(e);}}
+function openPath(){openSheet('Weg',()=>'<p>Wege sind nur zum Gestalten da. Du kannst darauf nichts bauen.</p><div class="acts"><button class="btn sec" data-a="pmore">Mehr Wege bauen</button><button class="btn sec" data-a="pdel">Ins Lager legen</button></div><p class="hint">Wege im Lager legst du später kostenlos wieder.</p>');}
 function openMail(){openSheet('Briefkasten',()=>'<p>Noch ist keine Post da.</p><div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>');}
 function done(){save(true);render();drawSheet();}
 function tapTile(k){
@@ -117,6 +143,7 @@ function tapTile(k){
   if(o&&o.t==='board'){cur=k;openOrders();return;}
   if(!o){if(pathTool){if(placePath(k))done();return;}if(tool){tool=null;render();return;}cur=k;openBuild();return;}
   if(o.t==='path'){cur=k;openPath();return;}
+  if(o.t==='zu'){openExpand('zu:'+o.p);return;}
   if(o.t==='mail'){cur=k;openMail();return;}
   if(o.t==='field'){
     if(!o.crop){if(tool){plant(k,tool);if(!emptyField())tool=null;done();}else{cur=k;openCrops();}return;}
@@ -137,7 +164,7 @@ const mapEl=$('#map');
    Antippen und festhalten (oder „Umstellen“ im Fenster, dann ziehen): Das Teil hängt am Finger.
    Grün = passt, rot = passt nicht. Loslassen auf Rot lässt es auf dem alten Platz. */
 let mv=null,press=null,lastTouch=0;const LONG=450;
-const canMove=o=>o&&o.t!=='obs'&&o.t!=='path';
+const canMove=o=>o&&o.t!=='obs'&&o.t!=='path'&&o.t!=='zu';
 function mapCell(cx,cy){const r=mapEl.getBoundingClientRect(),w=TS+GAP;return[Math.floor((cx-r.left)/w),Math.floor((cy-r.top)/w)+S.b.y0];}
 function mvStart(k,cx,cy){const o=S.tiles[k],el=tileEl[k];if(!canMove(o)||!el)return false;
   const[x,y]=k.split(',').map(Number),[px,py]=mapCell(cx,cy),d=DIM(o),w=TS+GAP;
@@ -161,15 +188,34 @@ function pressStart(k,cx,cy){pressEnd();if(tool||pathTool)return;if(moveSrc===k)
 function pressMove(cx,cy){if(press&&Math.hypot(cx-press.cx,cy-press.cy)>10)pressEnd();}
 function pressEnd(){if(press){clearTimeout(press.t);press=null;}}
 
-mapEl.addEventListener('touchstart',e=>{lastTouch=now();if(e.touches.length>1){pressEnd();return;}const el=e.target.closest('.tile');if(!el)return;const k=el.dataset.k,o=S.tiles[k],p=e.touches[0];
+mapEl.addEventListener('touchstart',e=>{lastTouch=now();if(e.touches.length>1){pressEnd();drag=null;return;}const el=e.target.closest('.tile');if(!el)return;const k=el.dataset.k,o=S.tiles[k],p=e.touches[0];
   if(moveSrc){if(moveSrc===k){e.preventDefault();mvStart(k,p.clientX,p.clientY);}return;}
   let mode=null;if(!o){if(pathTool)mode='w';}else if(o.t==='field'){if(o.crop&&o.end<=now())mode='h';else if(!o.crop&&tool)mode='p';}
   if(!mode){pressStart(k,p.clientX,p.clientY);return;}
   e.preventDefault();skipClick=now()+600;drag={mode,seen:{}};dragApply(k);},{passive:false});
-mapEl.addEventListener('touchmove',e=>{const p=e.touches[0];
+mapEl.addEventListener('touchmove',e=>{if(pinch)return;const p=e.touches[0];
   if(mv){e.preventDefault();mvMove(p.clientX,p.clientY);return;}pressMove(p.clientX,p.clientY);
   if(!drag)return;e.preventDefault();const el=document.elementFromPoint(p.clientX,p.clientY);const t=el&&el.closest('.tile');if(t)dragApply(t.dataset.k);},{passive:false});
 const endDrag=()=>{drag=null;pressEnd();if(mv)mvEnd();};mapEl.addEventListener('touchend',endDrag);mapEl.addEventListener('touchcancel',endDrag);
+/* Zoomen: zwei Finger auf der Karte, am Rechner Strg+Mausrad, Trackpad-Geste oder die Knöpfe unten links */
+let pinch=null;const mapWrap=$('#mapWrap');
+const tDist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1;
+mapWrap.addEventListener('touchstart',e=>{if(e.touches.length!==2||mv)return;pressEnd();drag=null;
+  pinch={d:tDist(e.touches),ts:TS};},{passive:false});
+mapWrap.addEventListener('touchmove',e=>{if(!pinch||e.touches.length<2)return;e.preventDefault();const t=e.touches;
+  zoomTo(pinch.ts*tDist(t)/pinch.d,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2);},{passive:false});
+const pinchEnd=e=>{if(pinch&&e.touches.length<2){pinch=null;zoomSave();skipClick=now()+400;}};
+mapWrap.addEventListener('touchend',pinchEnd);mapWrap.addEventListener('touchcancel',pinchEnd);
+/* iOS: eigenes Seiten-Zoomen unterdrücken; Safari am Mac liefert die Trackpad-Geste so */
+let gest=null;const touchDev=navigator.maxTouchPoints>0;
+document.addEventListener('gesturestart',e=>{e.preventDefault();gest=TS;},{passive:false});
+document.addEventListener('gesturechange',e=>{e.preventDefault();if(!touchDev&&gest!=null&&e.target.closest&&e.target.closest('#mapWrap'))zoomTo(gest*e.scale,e.clientX,e.clientY);},{passive:false});
+document.addEventListener('gestureend',e=>{e.preventDefault();if(gest!=null&&!touchDev)zoomSave();gest=null;},{passive:false});
+let wheelT=0;
+mapWrap.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomTo((TS+GAP)*Math.exp(-e.deltaY*.01)-GAP,e.clientX,e.clientY);
+  clearTimeout(wheelT);wheelT=setTimeout(zoomSave,300);},{passive:false});
+const zoomStep=f=>{zoomTo(f>1?Math.max(TS+1,TS*f):Math.min(TS-1,TS*f));zoomSave();};
+$('#zIn').addEventListener('click',()=>zoomStep(1.25));$('#zOut').addEventListener('click',()=>zoomStep(.8));
 /* Maus (Mac/PC): gleiches Verhalten; Mausereignisse direkt nach Berührungen ignorieren */
 mapEl.addEventListener('mousedown',e=>{if(now()-lastTouch<800||e.button)return;const el=e.target.closest('.tile');if(!el)return;
   if(moveSrc&&moveSrc===el.dataset.k){e.preventDefault();mvStart(el.dataset.k,e.clientX,e.clientY);}else if(!moveSrc)pressStart(el.dataset.k,e.clientX,e.clientY);});

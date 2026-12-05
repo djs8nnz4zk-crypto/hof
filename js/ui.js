@@ -13,11 +13,19 @@ function fieldCost(){let n=0;for(const k in S.tiles)if(S.tiles[k].t==='field')n+
 
 let buildCat='land';
 const BUILD_CATS=[['land','Felder'],['tiere','Tiere'],['baeume','Bäume'],['gebaeude','Gebäude']];
-function openBuild(){openSheet('Bauen',()=>{
-  let h='<div class="seg">'+BUILD_CATS.map(([k,n])=>`<button class="${buildCat===k?'on':''}" data-a="bcat" data-v="${k}">${n}</button>`).join('')+'</div>';
+/* Lager: abgebaute Gebäude und Gatter (S.lager, so wie sie standen) und Wege (S.wege, Anzahl). Aufstellen kostet nichts. */
+const lagerName=o=>o.t==='pen'?ANIMALS[o.animal].pen:MACH[o.kind].n;
+const lagerIc=o=>o.t==='pen'?o.animal:'m_'+o.kind;
+function lagerSub(o){const st=stage(o)>1?' · Ausbaustufe '+stage(o):'';return o.t==='pen'?o.n+' '+(o.n===1?ANIMALS[o.animal].n:ANIMALS[o.animal].pl)+(o.fed.length?', '+o.fed.length+' Portionen im Trog':'')+st:'Leer, bereit zum Arbeiten'+st;}
+function openBuild(){if(buildCat==='lager'&&!(S.lager||[]).length)buildCat='land';openSheet('Bauen',()=>{
+  const cats=(S.lager||[]).length?[['lager','Lager'],...BUILD_CATS]:BUILD_CATS;
+  let h='<div class="seg">'+cats.map(([k,n])=>`<button class="${buildCat===k?'on':''}" data-a="bcat" data-v="${k}">${n}</button>`).join('')+'</div>';
   const row=(id,name,sub,cost,lv,act,key)=>{const lock=!unlocked(lv,key);return`<div class="row" ${lock?'style="opacity:.55"':''}>${ic(id)}<div class="tx"><b>${name}</b><small>${lock?'ab Level '+lv:sub}</small></div>${lock?'':`<button class="btn ${S.coins<cost?'off':''}" data-a="build" data-v="${act}">${cost} Münzen</button>`}</div>`;};
+  if(buildCat==='lager'){h+=(S.lager||[]).map((o,i)=>`<div class="row">${ic(lagerIc(o))}<div class="tx"><b>${lagerName(o)}</b><small>${lagerSub(o)}</small></div><button class="btn" data-a="build" data-v="lager:${i}">Aufstellen</button></div>`).join('');
+    h+='<p class="hint">Was du abgebaut hast, wartet hier. Aufstellen kostet nichts.</p>';}
   if(buildCat==='land'){h+=row('weizen','Feld','Zum Säen und Ernten',fieldCost(),1,'field');
-    h+=row('weg','Weg','Zum Gestalten, zum Beispiel zum Hofladen',PATHC,1,'path');
+    h+=S.wege>0?`<div class="row">${ic('weg')}<div class="tx"><b>Weg</b><small>${S.wege} im Lager, danach ${PATHC} Münzen pro Stück</small></div><button class="btn" data-a="build" data-v="path">Wege legen</button></div>`
+      :row('weg','Weg','Zum Gestalten, zum Beispiel zum Hofladen',PATHC,1,'path');
     h+='<p class="hint">Mehr Land kaufst du über die Plus-Knöpfe am Rand des Hofs.</p>';}
   if(buildCat==='tiere')for(const k in ANIMALS){const a=ANIMALS[k];h+=row(k,a.pen,'Gatter mit 2 Tieren, Platz für '+MAXANI+'. Liefert '+ITEM[a.out].n,a.pc,a.lv,'pen:'+k,'a_'+k);}
   if(buildCat==='baeume'||buildCat==='tiere')for(const k of Object.keys(TREES).sort((x,y)=>TREES[x].lv-TREES[y].lv)){const T=TREES[k];if((T.cat==='tiere')!==(buildCat==='tiere'))continue;h+=row(k+'_bf',T.tn,'Trägt alle '+dur(T.t)+' 3 '+T.n+', immer wieder',T.c,T.lv,'tree:'+k,'t_'+k);}
@@ -32,22 +40,23 @@ function openCrops(){openSheet('Was säen?',()=>{
   let h='<div class="grid">';for(const k in CROPS){const c=CROPS[k],lock=!unlocked(c.lv,k);
     h+=`<button class="cell ${lock?'lock':''}" data-a="${lock?'locked':'plant'}" data-v="${k}">${ic(k)}${c.n}<b>${lock?'Level '+c.lv:dur(c.t)}</b></button>`;}
   return h+`</div><p class="hint">Jedes Feld bringt 2 Stück. Nichts verdirbt, die Ernte wartet auf dich.</p><div class="acts"><button class="btn sec" data-a="move">Feld umstellen</button></div>`;});}
-function openPen(){const o0=S.tiles[cur];openSheet(ANIMALS[o0.animal].pen,()=>{const o=S.tiles[cur],a=ANIMALS[o.animal],t=now();
+function openPen(){abArm=false;const o0=S.tiles[cur];openSheet(ANIMALS[o0.animal].pen,()=>{const o=S.tiles[cur],a=ANIMALS[o.animal],t=now();
   let h=`<div class="row">${ic(o.animal)}<div class="tx"><b>${o.n} ${o.n===1?a.n:a.pl}</b><small>${ITEM[a.out].n} alle ${dur(prodMin(o,a.t))} pro Fütterung</small></div></div>`;
   h+=`<p>Im Trog: <b>${o.fed.length} von ${MAXFEED}</b> Portionen${o.fed.length?' · nächste '+ITEM[a.out].n+' in '+fmt(o.end-t):''}</p>`;
   h+=`<p>${needs({[a.feed]:o.n})}</p>`;
   h+=`<div class="acts"><button class="btn ${o.fed.length>=MAXFEED||!can({[a.feed]:o.n})?'off':''}" data-a="feed">Füttern</button>`;
   if(o.ready)h+=`<button class="btn" data-a="cpen">${o.ready} ${ITEM[a.out].n} einsammeln</button>`;
   if(o.n<MAXANI)h+=`<button class="btn sec ${S.coins<a.ac?'off':''}" data-a="buyani">${a.n} kaufen · ${a.ac} Münzen</button>`;
-  h+=`<button class="btn sec" data-a="move">Umstellen</button></div>`+upgRow(o);
+  h+=`<button class="btn sec" data-a="move">Umstellen</button>${abBtn()}</div>`+upgRow(o);
   return h+`<p class="hint">${ITEM[a.feed].n} stellst du in der Futtermühle her. Du kannst bis zu ${MAXFEED} Portionen vorlegen, dann arbeiten die Tiere auch weiter, wenn du länger weg bist.</p>`;});}
-function openMach(){const o0=S.tiles[cur];openSheet(MACH[o0.kind].n,()=>{const o=S.tiles[cur],t=now();
+function openMach(){abArm=false;const o0=S.tiles[cur];openSheet(MACH[o0.kind].n,()=>{const o=S.tiles[cur],t=now();
   let h='<div class="q">';for(let i=0;i<MAXQ;i++){const r=o.queue[i];h+=`<span class="${r?'f':''}">${r?ic(r):''}</span>`;}
   h+=`</div><p>${o.queue.length?'In Arbeit: <b>'+ITEM[o.queue[0]].n+'</b>, fertig in '+fmt(o.end-t)+' · '+o.queue.length+' von '+MAXQ+' Plätzen belegt':'Die Maschine ist frei. Du kannst bis zu '+MAXQ+' Aufträge einreihen.'}</p>`;
   const dn=Object.keys(o.done);if(dn.length)h+=`<div class="acts"><button class="btn" data-a="cmach">Einsammeln: ${dn.map(r=>o.done[r]+'× '+ITEM[r].n).join(', ')}</button></div>`;
   for(const k of Object.keys(REC).sort((x,y)=>REC[x].lv-REC[y].lv)){const r=REC[k];if(r.m!==o.kind)continue;const lock=!unlocked(r.lv,'r_'+k);
     h+=`<div class="row" ${lock?'style="opacity:.55"':''}>${ic(k)}<div class="tx"><b>${r.q>1?r.q+'× ':''}${r.n} · ${dur(prodMin(o,r.t))}</b><small>${lock?'ab Level '+r.lv:needs(r.in)}</small></div>${lock?'':`<button class="btn ${can(r.in)&&o.queue.length<MAXQ?'':'off'}" data-a="make" data-v="${k}">Los</button>`}</div>`;}
-  return h+`<div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>`+upgRow(o);});}
+  return h+`<div class="acts"><button class="btn sec" data-a="move">Umstellen</button>${abBtn()}</div>`+upgRow(o);});}
+const abBtn=()=>`<button class="btn ${abArm?'red':'sec'}" data-a="abbau">${abArm?'Wirklich abbauen?':'Abbauen ins Lager'}</button>`;
 /* Ausbau: eine ruhige Zeile unten im Fenster von Gebäude oder Gatter */
 function upgRow(o){if(!UPG[upgKey(o)])return'';const s=stage(o),n=nextStage(o),pc=x=>Math.round((1-UPG_SPEED[x])*100)+' %';
   if(!n)return`<p class="hint">Ausbaustufe 3 von 3: Hier geht alles ${pc(3)} schneller, Langes dauert aber mindestens 3 Stunden.</p>`;
@@ -108,7 +117,7 @@ function openHouse(){resetArm=false;openSheet('Dein Wohnhaus',()=>{const z=S.st|
   '<p><b>Deine Hofstatistik</b></p>'+row('Level',S.level)+row('Münzen verdient',z.muenzen||0)+row('Aufträge erledigt',z.auftraege||0)+row('Ernten eingebracht',z.ernten||0)+row('Produkte eingesammelt',z.produkte||0)+row('Kisten im Hofladen verkauft',z.verkauft||0)+row('Hindernisse weggeräumt',z.geraeumt||0)+(z.gaeste?row('Gäste im Café bewirtet',z.gaeste):'')+row('Hof besteht seit',d)+tempo(row)+
   `<p><b>Sicherung</b></p>${row('Letzte Sicherung',lb)}<p class="hint">${storeHint()}</p>
   <div class="acts"><button class="btn" data-a="backup">Sicherung speichern</button><button class="btn sec" data-a="restore">Sicherung laden</button></div>
-  <p><b>Mehr</b></p><div class="acts"><button class="btn" data-a="help">So geht das Spiel</button><button class="btn" data-a="playmenu">Spielzeit einstellen</button><button class="btn sec" data-a="transfer">Spielstand übertragen</button><button class="btn sec" data-a="move">Haus umstellen</button></div>
+  <p><b>Mehr</b></p><div class="acts"><button class="btn" data-a="help">Hofbuch</button><button class="btn" data-a="playmenu">Spielzeit einstellen</button><button class="btn sec" data-a="transfer">Spielstand übertragen</button><button class="btn sec" data-a="move">Haus umstellen</button></div>
   <p><b>Abstand um Gebäude</b></p><div class="seg">${[['1','schmal'],['2','mittel'],['3','breit']].map(([v,n])=>`<button class="${rand()===v?'on':''}" data-a="rand" data-v="${v}">${n}</button>`).join('')}</div><div class="acts"><button class="btn red" data-a="reset">${resetArm?'Wirklich alles löschen?':'Neu anfangen'}</button></div>`;});}
 
 /* ---------- Sicherung als Datei ---------- */
@@ -168,8 +177,34 @@ function openTransfer(){const code=saveCode();openSheet('Spielstand übertragen'
   <p><b>2. Im anderen Spiel einfügen und laden</b></p><textarea id="impTxt" rows="4" style="width:100%;font:12px monospace" placeholder="Code hier einfügen"></textarea>
   <div class="acts"><button class="btn red" data-a="imp">Diesen Code laden</button></div>
   <p class="hint">Laden ersetzt den Hof, der hier gerade läuft.</p>`,true);}
-let resetArm=false;
-function openHelp(){openSheet('So geht das Spiel',()=>`
+let resetArm=false,abArm=false;
+/* Hofbuch: Hilfe und alle Spielwerte, direkt aus den Spieldaten. Noch Gesperrtes steht blass mit „ab Level“ dabei. */
+let hbTab='spiel',hbM=null;
+const HB_TABS=[['spiel','Spiel'],['felder','Felder'],['tiere','Tiere'],['baeume','Bäume'],['gebaeude','Gebäude'],['level','Level']];
+function hbRow(id,name,lv,key,lines){const lock=!unlocked(lv,key);return`<div class="row hb" ${lock?'style="opacity:.55"':''}>${ic(id)}<div class="tx"><b>${name}</b><small>${lock?'ab Level '+lv+' · ':''}${lines}</small></div></div>`;}
+function hbBody(){
+  if(hbTab==='felder')return Object.keys(CROPS).sort((a,b)=>CROPS[a].lv-CROPS[b].lv).map(k=>{const c=CROPS[k];return hbRow(k,c.n,c.lv,k,`Wächst ${dur(c.t)} · 2 Stück je Feld · Wert ${c.v} · ${c.xp} Erfahrung je Ernte`);}).join('')+
+    '<p class="hint">Samen kosten nichts. Ein neues Feld kostet '+fieldCost()+' Münzen.</p>';
+  if(hbTab==='tiere')return Object.keys(ANIMALS).map(k=>{const a=ANIMALS[k];return hbRow(k,a.pen,a.lv,'a_'+k,`${a.pc} Münzen mit 2 ${a.pl}, jedes weitere ${a.ac} (bis ${MAXANI}) · frisst ${REC[a.feed].n} · ${ITEM[a.out].n} alle ${dur(a.t)} je Portion · Wert ${ITEM[a.out].v}`);}).join('')+
+    Object.keys(TREES).filter(k=>TREES[k].cat==='tiere').map(k=>{const T=TREES[k];return hbRow(k+'_bf',T.tn,T.lv,'t_'+k,`${T.c} Münzen · 3 ${T.n} alle ${dur(T.t)}, ohne Futter · Wert ${T.v}`);}).join('')+
+    `<p class="hint">Bis zu ${MAXFEED} Portionen passen in den Trog. So arbeiten die Tiere weiter, wenn du länger weg bist.</p>`;
+  if(hbTab==='baeume')return Object.keys(TREES).filter(k=>TREES[k].cat!=='tiere').sort((a,b)=>TREES[a].lv-TREES[b].lv).map(k=>{const T=TREES[k];return hbRow(k+'_bf',T.tn,T.lv,'t_'+k,`${T.c} Münzen · 3 ${T.n} alle ${dur(T.t)}, immer wieder · Wert ${T.v}`);}).join('')+
+    Object.keys(WOOD).map(k=>{const W=WOOD[k];return hbRow(k,W.n+' (Waldbaum)',W.lv,'w_'+k,`${W.c} Münzen · wächst ${dur(W.t)}, gibt beim Fällen ${W.q} ${ITEM[W.out].n}`);}).join('')+
+    '<p class="hint">Ein Baum speichert bis zu 3 Ernten. Waldbäume wachsen nicht nach.</p>';
+  if(hbTab==='gebaeude'){if(hbM&&MACH[hbM]){const m=MACH[hbM];
+      return`<div class="acts"><button class="btn sec" data-a="hbm" data-v="">← Alle Gebäude</button></div>`+hbRow('m_'+hbM,m.n,m.lv,'m_'+hbM,m.c+' Münzen · 2×2 Felder')+
+        Object.keys(REC).filter(r=>REC[r].m===hbM).sort((a,b)=>REC[a].lv-REC[b].lv).map(r=>{const R=REC[r];
+          return hbRow(r,(R.q>1?R.q+'× ':'')+R.n,R.lv,'r_'+r,`${Object.keys(R.in).map(i=>R.in[i]+' '+ITEM[i].n).join(', ')} · ${dur(R.t)} · ${R.feed?'Futter':'Wert '+ITEM[r].v}`);}).join('');}
+    return hbRow('m_laden',SHOP.n,SHOP.lv,'laden',`${SHOP.c} Münzen · Waren in Kisten stellen, das Dorf kauft sie`)+
+      Object.keys(MACH).sort((a,b)=>MACH[a].lv-MACH[b].lv).map(k=>{const m=MACH[k],n=Object.keys(REC).filter(r=>REC[r].m===k).length;
+        return`<button class="row hb tap" data-a="hbm" data-v="${k}" ${unlocked(m.lv,'m_'+k)?'':'style="opacity:.55"'}>${ic('m_'+k)}<div class="tx"><b>${m.n}</b><small>${unlocked(m.lv,'m_'+k)?'':'ab Level '+m.lv+' · '}${m.c} Münzen · ${n} ${n===1?'Rezept':'Rezepte'}</small></div><span class="mehr">›</span></button>`;}).join('')+
+      hbRow('hofcafe',CAFE.n,CAFE.lv,'cafe',`${CAFE.c} Münzen · 3×2 Felder · Gäste bewirten`)+'<p class="hint">Gebäude antippen: alles, was man dort herstellen kann.</p>';}
+  if(hbTab==='level'){let h='';for(let l=1;l<=100;l++){const u=unlocksAt(l);if(!u.length)continue;
+      h+=`<div class="row hb ${l===S.level+1?'nx':''}" ${l<=S.level?'style="opacity:.55"':''}><b class="lvn">${l}</b><div class="tx"><small>${u.map(x=>x[1]).join(' · ')}</small></div></div>`;}
+    return`<p>Du bist auf Level <b>${S.level}</b>. Bis Level ${S.level+1} fehlen noch ${xpNeed(S.level)-S.xp} Erfahrung.</p>`+h;}
+  return hbText();}
+function openHelp(){hbM=null;openSheet('Hofbuch',()=>'<div class="seg">'+HB_TABS.map(([k,n])=>`<button class="${hbTab===k?'on':''}" data-a="hbtab" data-v="${k}">${n}</button>`).join('')+'</div>'+hbBody());}
+const hbText=()=>`
   <p><b>Münzen</b> bekommst du für erledigte Aufträge an der Tafel, für Verkäufe im Hofladen, bei jedem Levelaufstieg und manchmal unter Hindernissen.</p>
   <p><b>Erfahrung</b> bekommst du fürs Ernten, Einsammeln, Liefern und Wegräumen. Tippe oben auf den Stern, um zu sehen, was das nächste Level bringt.</p>
   <p><b>Felder:</b> leeres Feld antippen, Saat wählen, dann über weitere Felder wischen. Reife Felder antippen oder darüberwischen. Samen kosten nichts.</p>
@@ -180,14 +215,16 @@ function openHelp(){openSheet('So geht das Spiel',()=>`
   <p><b>Bäume und Beerensträucher:</b> einmal pflanzen, immer wieder ernten. <b>Waldbäume</b> wachsen einmal heran und werden gefällt; die Stämme gehen ins Sägewerk.</p>
   <p><b>Land:</b> Hindernisse antippen und wegräumen: sofort gegen Münzen oder kostenlos mit Zeit.</p>
   <p><b>Scheune:</b> dein Lager, unbegrenzt.</p>
-  <p><b>Mehr Land:</b> kaufst du über die Plus-Knöpfe am Rand dazu, nach oben, unten oder rechts.</p>
+  <p><b>Mehr Land:</b> kaufst du über die Plus-Knöpfe am Rand dazu, nach oben, unten oder rechts. Ist eine Seite 12 Felder oder länger, kaufst du sie in Stücken.</p>
   <p><b>Dorfleute:</b> laufen nur auf Wegen. Führt ein Weg vom linken Rand bis an den Hofladen, holen sie ihre Einkäufe dort ab.</p>
   <p><b>Kurz und lang:</b> Manches ist in Sekunden oder wenigen Minuten fertig, damit du in einer kurzen Runde etwas schaffst. Alles andere braucht Stunden und arbeitet, während du weg bist. Am Ende einer Runde lohnt es sich, Felder und Maschinen mit langen Sachen zu füllen.</p>
   <p><b>Spielzeit:</b> Beim Öffnen fragt das Spiel, wie lange du spielen möchtest, und sagt dir, zum wievielten Mal du es heute öffnest. Schließt du das Fenster, läuft keine Uhr. Im Wohnhaus kannst du die Spielzeit jederzeit einstellen. Oben läuft dann eine Uhr mit.</p>
   <p><b>Umstellen:</b> Etwas antippen und festhalten, dann an den neuen Platz ziehen. Grün heißt: passt. Auch Felder mit Pflanzen ziehen mit um.</p>
   <p><b>Kein Druck:</b> nichts verdirbt, nichts läuft ab.</p>
   <p><b>Sicherung:</b> Dein Hof liegt nur auf diesem Gerät. Im Wohnhaus kannst du ihn als Datei sichern und wieder laden.</p>
-  <p><b>Mehrere Spieler:</b> Im Wohnhaus unter „Spieler“ bekommt jeder seinen eigenen Hof. Dann fragt das Spiel beim Start, wer spielt.</p>`);}
+  <p><b>Abbauen:</b> Gebäude und Gatter (samt Tieren) kannst du abbauen, Wege ins Lager legen. Unter Bauen → Lager stellst du sie kostenlos wieder auf.</p>
+  <p><b>Zoomen:</b> mit zwei Fingern auf der Karte, am Rechner mit den Knöpfen unten links.</p>
+  <p><b>Mehrere Spieler:</b> Im Wohnhaus unter „Spieler“ bekommt jeder seinen eigenen Hof. Dann fragt das Spiel beim Start, wer spielt.</p>`;
 function openWelcome(){openSheet('Willkommen auf deinem Hof',()=>'<p>Du startest mit sechs Feldern, einer Scheune und der Auftragstafel. Alles Weitere kaufst du dir über <b>Bauen</b>.</p><p>Hilfe und deine Statistik findest du im <b>Wohnhaus</b> am Ende des Wegs.</p><div class="acts"><button class="btn" data-a="close">Los geht es</button></div>');}
 function openLevel(){openSheet('Level '+S.level,()=>{let n=S.level+1,u=unlocksAt(n);while(!u.length&&n<100){n++;u=unlocksAt(n);}
   return`<p>Dir fehlen noch <b>${xpNeed(S.level)-S.xp} Erfahrung</b> bis Level ${S.level+1}.</p><p class="hint">Erfahrung gibt es fürs Ernten, Einsammeln und Wegräumen, am meisten für erledigte Aufträge. Zum Aufstieg gibt es ${20*(S.level+1)} Münzen.</p>`+
@@ -198,6 +235,7 @@ const ACT={
   locked(v){toast(CROPS[v].n+' gibt es ab Level '+CROPS[v].lv+'.');},
   build(v){if(v==='path'){const here=cur&&!occMap()[cur];closeSheet();tool=null;pathTool=true;if(here&&placePath(cur))save(true);cur=null;render();return;}
     let cost,obj;if(v==='field'){cost=fieldCost();obj={t:'field',crop:null,end:0};}
+    else if(v.startsWith('lager:')){const L=S.lager||[],i=+v.slice(6);if(!L[i])return;cost=0;obj=L[i];}
     else if(v==='shop'){cost=SHOP.c;obj={t:'shop',slots:Array(SHOP.start).fill(null)};}
     else if(v==='cafe'){if(Object.values(S.tiles).some(o=>o.t==='cafe'))return;cost=CAFE.c;obj={t:'cafe'};}
     else if(v.startsWith('wald:')){const a=v.slice(5);cost=WOOD[a].c;obj={t:'wald',kind:a,end:now()+WOOD[a].t*MIN};}
@@ -207,7 +245,14 @@ const ACT={
     if(S.coins<cost){toast('Dafür fehlen dir '+(cost-S.coins)+' Münzen.');return;}
     const z=DIM(obj),here=cur&&!occMap()[cur],k=here?spotNear(cur,z):findSpot(z);
     if(!k){toast(here&&z[0]>1?'Hier ist zu wenig Platz. Gebäude brauchen 2×2 freie Felder.':'Kein freier Platz. Räume erst etwas Land frei.');return;}
-    S.coins-=cost;S.tiles[k]=obj;if(obj.t==='cafe')cafeStart();cur=null;closeSheet();done();},
+    S.coins-=cost;S.tiles[k]=obj;if(obj.t==='cafe')cafeStart();
+    if(v.startsWith('lager:')){S.lager.splice(+v.slice(6),1);if(obj.t==='pen'&&obj.fed.length)obj.end=now()+prodMin(obj,ANIMALS[obj.animal].t)*MIN;toast(lagerName(obj)+' steht wieder.');}
+    cur=null;closeSheet();done();},
+  /* Abbauen ins Lager: erst fragen, dann Fertiges einsammeln, Zutaten aus der Warteschlange zurück, Futter bleibt im Trog */
+  abbau(){const o=S.tiles[cur];if(!o||(o.t!=='m'&&o.t!=='pen'))return;if(!abArm){abArm=true;drawSheet();return;}abArm=false;
+    if(o.t==='m'){if(Object.keys(o.done).length)collectMach(cur);for(const r of o.queue)for(const i in REC[r].in)add(i,REC[r].in[i]);o.queue=[];o.end=0;o.done={};}
+    else{if(o.ready)collectPen(cur);o.end=0;}
+    delete S.tiles[cur];(S.lager=S.lager||[]).push(o);cur=null;closeSheet();toast(lagerName(o)+' liegt jetzt im Lager. Aufstellen über Bauen → Lager.');done();},
   plant(v){if(plant(cur,v)){tool=emptyField()?v:null;closeSheet();done();}},
   rand(v){setRand(v);drawSheet();},
   bcat(v){buildCat=v;$('#sheetBody').scrollTop=0;drawSheet();},
@@ -235,10 +280,11 @@ const ACT={
   play(v){setPlay(+v);},
   playstop(){stopPlay();},
   playmenu(){openPlay();},
-  expand(v){if(!canExpand(v))return;const c=expCost(v),n=expTiles(v);if(S.coins<c){toast('Dafür fehlen dir '+(c-S.coins)+' Münzen.');return;}
-    S.coins-=c;S.land=(S.land||0)+n;expand(v);closeSheet();save(true);buildMap();render();const w=$('#mapWrap');if(v==='up')w.scrollTop=0;else if(v==='down')w.scrollTop=w.scrollHeight;else w.scrollLeft=w.scrollWidth;toast('Dein Hof ist größer geworden.');},
+  expand(v){const e=expInfo(v),c=landCost(e.n);if(!e.ok)return;if(S.coins<c){toast('Dafür fehlen dir '+(c-S.coins)+' Münzen.');return;}
+    S.coins-=c;S.land=(S.land||0)+e.n;if(v.startsWith('zu:'))buyZu(v.slice(3));else{const[d,i]=v.split(':');expand(d,+i);}
+    closeSheet();save(true);buildMap();render();const w=$('#mapWrap'),d=v.split(':')[0];if(d==='up')w.scrollTop=0;else if(d==='down')w.scrollTop=w.scrollHeight;else if(d==='right')w.scrollLeft=w.scrollWidth;toast('Dein Hof ist größer geworden.');},
   pmore(){closeSheet();tool=null;pathTool=true;render();},
-  pdel(){if(S.tiles[cur]&&S.tiles[cur].t==='path')delete S.tiles[cur];closeSheet();done();},
+  pdel(){if(S.tiles[cur]&&S.tiles[cur].t==='path'){delete S.tiles[cur];S.wege=(S.wege||0)+1;}closeSheet();done();},
   ssel(v){shopSel=shopSel===+v?null:+v;shopPick=null;drawSheet();},
   spick(v){shopPick=shopPick===v?null:v;drawSheet();},
   sput(v){const o=S.tiles[cur],n=Math.min(+v,SHOP.per,have(shopPick||''));if(shopSel==null||o.slots[shopSel]||!shopPick||n<1)return;const price=n*ITEM[shopPick].v;
@@ -249,6 +295,8 @@ const ACT={
   sadd(){const o=S.tiles[cur],c=crateCost(o);if(o.slots.length>=SHOP.max)return;if(S.coins<c){toast('Dafür fehlen dir '+(c-S.coins)+' Münzen.');return;}S.coins-=c;o.slots.push(null);done();},
   transfer(){openTransfer();},
   help(){openHelp();},
+  hbtab(v){hbTab=v;hbM=null;$('#sheetBody').scrollTop=0;drawSheet();},
+  hbm(v){hbM=v||null;$('#sheetBody').scrollTop=0;drawSheet();},
   copy(){const t=$('#expTxt');t.focus();t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Code kopiert'),()=>toast('Bitte den markierten Text von Hand kopieren.'));}catch(e){toast('Bitte den markierten Text von Hand kopieren.');}},
   imp(){const c=parseSave($('#impTxt').value);if(!c){toast('Das ist kein gültiger Spielstand-Code.');return;}loadFrom(c);},
   backup(){backupNow();},
