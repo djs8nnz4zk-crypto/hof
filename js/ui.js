@@ -24,8 +24,9 @@ function openBuild(){if(buildCat==='lager'&&!(S.lager||[]).length)buildCat='land
   if(buildCat==='lager'){h+=(S.lager||[]).map((o,i)=>`<div class="row">${ic(lagerIc(o))}<div class="tx"><b>${lagerName(o)}</b><small>${lagerSub(o)}</small></div><button class="btn" data-a="build" data-v="lager:${i}">Aufstellen</button></div>`).join('');
     h+='<p class="hint">Was du abgebaut hast, wartet hier. Aufstellen kostet nichts.</p>';}
   if(buildCat==='land'){h+=row('weizen','Feld','Zum Säen und Ernten',fieldCost(),1,'field');
-    h+=S.wege>0?`<div class="row">${ic('weg')}<div class="tx"><b>Weg</b><small>${S.wege} im Lager, danach ${PATHC} Münzen pro Stück</small></div><button class="btn" data-a="build" data-v="path">Wege legen</button></div>`
-      :row('weg','Weg','Zum Gestalten, zum Beispiel zum Hofladen',PATHC,1,'path');
+    for(const k in WEGE){const W=WEGE[k],n=S.wege[k]||0;
+      h+=n?`<div class="row">${ic(W.img)}<div class="tx"><b>${W.n}</b><small>${n} im Lager, danach ${W.c} Münzen pro Stück</small></div><button class="btn" data-a="build" data-v="path:${k}">Legen</button></div>`
+        :row(W.img,W.n,k==='erde'?'Zum Gestalten, zum Beispiel zum Hofladen':'Zum Gestalten',W.c,1,'path:'+k);}
     h+='<p class="hint">Mehr Land kaufst du über die Plus-Knöpfe am Rand des Hofs.</p>';}
   if(buildCat==='tiere')for(const k in ANIMALS){const a=ANIMALS[k];h+=row(k,a.pen,'Gatter mit 2 Tieren, Platz für '+MAXANI+'. Liefert '+ITEM[a.out].n,a.pc,a.lv,'pen:'+k,'a_'+k);}
   if(buildCat==='baeume'||buildCat==='tiere')for(const k of Object.keys(TREES).sort((x,y)=>TREES[x].lv-TREES[y].lv)){const T=TREES[k];if((T.cat==='tiere')!==(buildCat==='tiere'))continue;h+=row(k+'_bf',T.tn,'Trägt alle '+dur(T.t)+' 3 '+T.n+', immer wieder',T.c,T.lv,'tree:'+k,'t_'+k);}
@@ -216,6 +217,7 @@ const hbText=()=>`
   <p><b>Land:</b> Hindernisse antippen und wegräumen: sofort gegen Münzen oder kostenlos mit Zeit.</p>
   <p><b>Scheune:</b> dein Lager, unbegrenzt.</p>
   <p><b>Mehr Land:</b> kaufst du über die Plus-Knöpfe am Rand dazu, nach oben, unten oder rechts. Ist eine Seite 12 Felder oder länger, kaufst du sie in Stücken.</p>
+  <p><b>Wege:</b> Erdweg, Kiesweg, Trittsteine, Holzscheiben und Pflaster, jeweils teurer. Wischst du beim Wegelegen über einen Weg anderer Art, wird er ersetzt und der alte kommt ins Lager.</p>
   <p><b>Dorfleute:</b> laufen nur auf Wegen. Führt ein Weg vom linken Rand bis an den Hofladen, holen sie ihre Einkäufe dort ab.</p>
   <p><b>Kurz und lang:</b> Manches ist in Sekunden oder wenigen Minuten fertig, damit du in einer kurzen Runde etwas schaffst. Alles andere braucht Stunden und arbeitet, während du weg bist. Am Ende einer Runde lohnt es sich, Felder und Maschinen mit langen Sachen zu füllen.</p>
   <p><b>Spielzeit:</b> Beim Öffnen fragt das Spiel, wie lange du spielen möchtest, und sagt dir, zum wievielten Mal du es heute öffnest. Schließt du das Fenster, läuft keine Uhr. Im Wohnhaus kannst du die Spielzeit jederzeit einstellen. Oben läuft dann eine Uhr mit.</p>
@@ -233,7 +235,7 @@ function openLevel(){openSheet('Level '+S.level,()=>{let n=S.level+1,u=unlocksAt
 const ACT={
   close(){closeSheet();},
   locked(v){toast(CROPS[v].n+' gibt es ab Level '+CROPS[v].lv+'.');},
-  build(v){if(v==='path'){const here=cur&&!occMap()[cur];closeSheet();tool=null;pathTool=true;if(here&&placePath(cur))save(true);cur=null;render();return;}
+  build(v){if(v.startsWith('path')){const a=WEGE[v.slice(5)]?v.slice(5):'erde',here=cur&&!occMap()[cur];closeSheet();tool=null;pathTool=a;if(here&&placePath(cur))save(true);cur=null;render();return;}
     let cost,obj;if(v==='field'){cost=fieldCost();obj={t:'field',crop:null,end:0};}
     else if(v.startsWith('lager:')){const L=S.lager||[],i=+v.slice(6);if(!L[i])return;cost=0;obj=L[i];}
     else if(v==='shop'){cost=SHOP.c;obj={t:'shop',slots:Array(SHOP.start).fill(null)};}
@@ -283,8 +285,8 @@ const ACT={
   expand(v){const e=expInfo(v),c=landCost(e.n);if(!e.ok)return;if(S.coins<c){toast('Dafür fehlen dir '+(c-S.coins)+' Münzen.');return;}
     S.coins-=c;S.land=(S.land||0)+e.n;if(v.startsWith('zu:'))buyZu(v.slice(3));else{const[d,i]=v.split(':');expand(d,+i);}
     closeSheet();save(true);buildMap();render();const w=$('#mapWrap'),d=v.split(':')[0];if(d==='up')w.scrollTop=0;else if(d==='down')w.scrollTop=w.scrollHeight;else if(d==='right')w.scrollLeft=w.scrollWidth;toast('Dein Hof ist größer geworden.');},
-  pmore(){closeSheet();tool=null;pathTool=true;render();},
-  pdel(){if(S.tiles[cur]&&S.tiles[cur].t==='path'){delete S.tiles[cur];S.wege=(S.wege||0)+1;}closeSheet();done();},
+  pmore(){const o=S.tiles[cur];closeSheet();tool=null;pathTool=wegArt(o&&o.t==='path'?o:null);render();},
+  pdel(){if(S.tiles[cur]&&S.tiles[cur].t==='path'){const a=wegArt(S.tiles[cur]);delete S.tiles[cur];S.wege[a]=(S.wege[a]||0)+1;}closeSheet();done();},
   ssel(v){shopSel=shopSel===+v?null:+v;shopPick=null;drawSheet();},
   spick(v){shopPick=shopPick===v?null:v;drawSheet();},
   sput(v){const o=S.tiles[cur],n=Math.min(+v,SHOP.per,have(shopPick||''));if(shopSel==null||o.slots[shopSel]||!shopPick||n<1)return;const price=n*ITEM[shopPick].v;

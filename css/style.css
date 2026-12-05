@@ -75,7 +75,6 @@ textarea{border:2px solid #ecd9a6;border-radius:10px;padding:6px;background:#fff
 .tile.s2 .em{font-size:calc(var(--ts,40px)*1.25)}
 .tile.obs,.tile.house{background:none}
 .tile.path{background:#e2c489;border-radius:3px;box-shadow:0 0 0 2px #e2c489}
-.hasweg .tile.path{background:var(--weg) center/100% 100%;box-shadow:0 0 0 2px #d2803b}
 .haszettel .note{background:var(--zettel) center/100% 100% no-repeat;box-shadow:none;border-radius:0;padding:24px 10px 14px;min-height:124px}
 .haszettel .note::before{display:none}
 .haszettel .note.ok b{background:var(--ok);color:#fff;border-radius:6px;padding:0 6px}

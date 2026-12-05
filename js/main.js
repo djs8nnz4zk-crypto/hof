@@ -14,7 +14,9 @@ if(ASSETS.has('feld')){document.documentElement.style.setProperty('--feld','url(
 if(ASSETS.has('stern')){const l=$('#lv');l.style.background='url("'+cssSrc('stern')+'") center/contain no-repeat';l.style.border='0';l.style.borderRadius='0';l.style.width='56px';l.style.height='56px';l.style.fontSize='22px';l.style.fontWeight='800';l.style.color='#fff';l.style.paddingTop='4px';l.style.textShadow='-2px 0 #0a2f66,2px 0 #0a2f66,0 -2px #0a2f66,0 2px #0a2f66,-1px -1px #0a2f66,1px 1px #0a2f66,-1px 1px #0a2f66,1px -1px #0a2f66';}
 if(ASSETS.has('muenze'))$('.coin').outerHTML='<img class="coinimg" src="'+src('muenze')+'" alt="Münzen">';
 sizeMap();window.addEventListener('resize',sizeMap);
-if(ASSETS.has('weg')){document.documentElement.style.setProperty('--weg','url("'+cssSrc('weg')+'")');document.body.classList.add('hasweg');}
+/* Wegarten: Bild und Fugenfarbe je Art; fehlt ein Bild, bleibt die schlichte Farbe */
+{let css='';for(const k in WEGE){const W=WEGE[k];if(ASSETS.has(W.img))css+=`.tile.path.w-${k}{background:url("${cssSrc(W.img)}") center/100% 100%;box-shadow:0 0 0 2px ${W.fuge}}`;}
+  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);}
 if(ASSETS.has('gatter')){document.documentElement.style.setProperty('--gatter','url("'+cssSrc('gatter')+'")');document.body.classList.add('hasgatter');}
 if(ASSETS.has('zettel')){document.documentElement.style.setProperty('--zettel','url("'+cssSrc('zettel')+'")');document.body.classList.add('haszettel');}
 if(ASSETS.has('kiste')){document.documentElement.style.setProperty('--kiste','url("'+cssSrc('kiste')+'")');document.body.classList.add('haskiste');}

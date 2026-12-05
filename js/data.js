@@ -73,7 +73,12 @@ const SHOP={n:'Hofladen',lv:4,c:20,start:4,max:12,per:10};
 const crateCost=o=>40+20*(o.slots.length-SHOP.start);
 const OBS={moos:{n:'Moos',e:'🍀',c:2,m:0.5},busch:{n:'Busch',e:'🌿',c:4,m:1},stamm:{n:'Baumstamm',e:'🪵',c:6,m:3},stein:{n:'Stein',e:'🪨',c:10,m:5},
   totholz:{n:'Umgestürzter Baum',e:'🌲',c:40,m:180,big:1},fels:{n:'Felsbrocken',e:'⛰️',c:60,m:360,big:1}};
-const PATHC=2;
+/* Wegarten (Schritt 10): Erdweg wie bisher, die anderen nur zum Gestalten und teurer. Alle ohne Richtung, damit
+   Ecken passen. fuge = Farbe der schmalen Lücke zwischen zwei Wegstücken */
+const WEGE={erde:{n:'Erdweg',img:'weg',c:2,fuge:'#d2803b'},kies:{n:'Kiesweg',img:'weg_kies',c:4,fuge:'#9c8572'},
+  tritt:{n:'Trittsteine',img:'weg_tritt',c:6,fuge:'#6f8a1e'},holz:{n:'Holzscheiben',img:'weg_holz',c:8,fuge:'#7a4420'},
+  pflaster:{n:'Pflaster',img:'weg_pflaster',c:12,fuge:'#8f8a5a'}};
+const wegArt=o=>o&&WEGE[o.w]?o.w:'erde';
 /* Land: jedes gekaufte Feld kostet LAND.b + LAND.p × (schon gekaufte Felder); eine Erweiterung kostet die Summe ihrer Felder */
 const LAND={b:6,p:1};
 const MACH={

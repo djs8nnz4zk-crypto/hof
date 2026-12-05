@@ -48,7 +48,7 @@ function tileView(k,o,t){
     h+=sold?`<span class="badge">${sold}</span>`:`<span class="chip">${o.slots.filter(x=>x).length}/${o.slots.length} Kisten</span>`;return['shop'+(sold?' ripe':''),h];}
   if(o.t==='obs'){if(o.done)return['obs ripe',ic('o_'+o.kind,'big')+'<span class="badge">✓</span>'];
     return['obs',ic('o_'+o.kind,'big')+(S.job&&S.job.k===k?`<span class="chip">${fmt(S.job.end-t)}</span>`:'')];}
-  if(o.t==='path')return['path',''];
+  if(o.t==='path')return['path w-'+wegArt(o),''];
   if(o.t==='zu')return['zu',''];
   if(o.t==='mail')return['house',ic('post','big')];
   if(o.t==='house')return['house',ic('haus','big')];
@@ -70,7 +70,7 @@ function render(){
   $('#xpTxt').textContent='Noch '+(xpNeed(S.level)-S.xp)+' Erfahrung bis Level '+(S.level+1);
   $('#xpBar').style.width=Math.min(100,100*S.xp/xpNeed(S.level))+'%';
   const tb=$('#tool');if(moveSrc){tb.classList.add('on');$('#toolTxt').textContent='Umstellen: an den neuen Platz ziehen oder dort hintippen.';$('#toolBtn').textContent='Abbrechen';}
-  else if(pathTool){tb.classList.add('on');$('#toolTxt').textContent='Wege bauen: freie Plätze antippen oder darüberwischen. '+(S.wege>0?S.wege+' aus dem Lager, danach ':'')+PATHC+' Münzen pro Stück.';$('#toolBtn').textContent='Fertig';}
+  else if(pathTool){const W=WEGE[pathTool],n=S.wege[pathTool]||0;tb.classList.add('on');$('#toolTxt').textContent=W.n+' legen: freie Plätze oder andere Wege antippen oder darüberwischen. '+(n?n+' aus dem Lager, danach ':'')+W.c+' Münzen pro Stück.';$('#toolBtn').textContent='Fertig';}
   else if(tool){tb.classList.add('on');$('#toolTxt').innerHTML='Säen: <b>'+CROPS[tool].n+'</b>. Leere Felder antippen oder darüberwischen.';$('#toolBtn').textContent='Fertig';}
   else tb.classList.remove('on');
 }
@@ -106,7 +106,11 @@ function openObs(){openSheet(OBS[S.tiles[cur].kind].n,()=>{const o=S.tiles[cur];
   if(!mine)h+=`<button class="btn sec ${busy?'off':''}" data-a="oclear" data-v="time">Mit Zeit · ${dur(O.m)}</button>`;
   h+='</div>';if(busy)h+=`<p class="hint">Du räumst gerade schon etwas anderes weg, noch ${fmt(S.job.end-t)}. Mit Zeit geht immer nur ein Hindernis gleichzeitig.</p>`;
   return h;});}
-function placePath(k){if(S.tiles[k]||occMap()[k])return false;if(S.wege>0)S.wege--;else{if(S.coins<PATHC){toast('Ein Stück Weg kostet '+PATHC+' Münzen.');return false;}S.coins-=PATHC;}S.tiles[k]={t:'path'};return true;}
+/* Weg der gewählten Art legen; liegt dort ein Weg anderer Art, kommt der alte ins Lager */
+function placePath(k){const a=pathTool,W=WEGE[a],o=S.tiles[k];if(!W)return false;
+  if(o?o.t!=='path'||wegArt(o)===a:occMap()[k])return false;
+  if(S.wege[a]>0)S.wege[a]--;else{if(S.coins<W.c){toast('Ein Stück '+W.n+' kostet '+W.c+' Münzen.');return false;}S.coins-=W.c;}
+  if(o){const b=wegArt(o);S.wege[b]=(S.wege[b]||0)+1;}S.tiles[k]=a==='erde'?{t:'path'}:{t:'path',w:a};return true;}
 const EXP_TXT={up:'2 Reihen oben',down:'2 Reihen unten',right:'2 Spalten rechts'};
 /* v: 'right:0' = Stück 0 des nächsten Streifens rechts, 'zu:e3_1' = gesperrtes Stück, das schon daliegt */
 function expInfo(v){if(v.startsWith('zu:')){const n=zuCells(v.slice(3)).length;return{n,ok:n>0,t:'Ein Stück Land, das noch fehlt'};}
@@ -129,7 +133,7 @@ function placeEdges(){const box=$('#mapBox'),w=TS+GAP,E=2*w,b=S.b;box.style.setP
   for(const[cls,v,lbl,st]of want){const e=document.createElement('button');e.className=cls;e.dataset.v=v;e.setAttribute('aria-label','Land erweitern: '+lbl);
     e.innerHTML='<span>+</span>';e.style.cssText='left:auto;right:auto;top:auto;bottom:auto';Object.assign(e.style,st);
     e.addEventListener('click',()=>{tickAll();openExpand(v);});box.appendChild(e);}}
-function openPath(){openSheet('Weg',()=>'<p>Wege sind nur zum Gestalten da. Du kannst darauf nichts bauen.</p><div class="acts"><button class="btn sec" data-a="pmore">Mehr Wege bauen</button><button class="btn sec" data-a="pdel">Ins Lager legen</button></div><p class="hint">Wege im Lager legst du später kostenlos wieder.</p>');}
+function openPath(){openSheet(WEGE[wegArt(S.tiles[cur])].n,()=>'<p>Wege sind nur zum Gestalten da. Du kannst darauf nichts bauen.</p><div class="acts"><button class="btn sec" data-a="pmore">Mehr Wege bauen</button><button class="btn sec" data-a="pdel">Ins Lager legen</button></div><p class="hint">Wege im Lager legst du später kostenlos wieder.</p>');}
 function openMail(){openSheet('Briefkasten',()=>'<p>Noch ist keine Post da.</p><div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>');}
 function done(){save(true);render();drawSheet();}
 function tapTile(k){
@@ -142,7 +146,7 @@ function tapTile(k){
   if(o&&o.t==='cafe'){cur=k;openCafe();return;}
   if(o&&o.t==='board'){cur=k;openOrders();return;}
   if(!o){if(pathTool){if(placePath(k))done();return;}if(tool){tool=null;render();return;}cur=k;openBuild();return;}
-  if(o.t==='path'){cur=k;openPath();return;}
+  if(o.t==='path'){if(pathTool){if(placePath(k))done();return;}cur=k;openPath();return;}
   if(o.t==='zu'){openExpand('zu:'+o.p);return;}
   if(o.t==='mail'){cur=k;openMail();return;}
   if(o.t==='field'){
@@ -190,7 +194,7 @@ function pressEnd(){if(press){clearTimeout(press.t);press=null;}}
 
 mapEl.addEventListener('touchstart',e=>{lastTouch=now();if(e.touches.length>1){pressEnd();drag=null;return;}const el=e.target.closest('.tile');if(!el)return;const k=el.dataset.k,o=S.tiles[k],p=e.touches[0];
   if(moveSrc){if(moveSrc===k){e.preventDefault();mvStart(k,p.clientX,p.clientY);}return;}
-  let mode=null;if(!o){if(pathTool)mode='w';}else if(o.t==='field'){if(o.crop&&o.end<=now())mode='h';else if(!o.crop&&tool)mode='p';}
+  let mode=null;if(pathTool&&(!o||o.t==='path'))mode='w';else if(!o){}else if(o.t==='field'){if(o.crop&&o.end<=now())mode='h';else if(!o.crop&&tool)mode='p';}
   if(!mode){pressStart(k,p.clientX,p.clientY);return;}
   e.preventDefault();skipClick=now()+600;drag={mode,seen:{}};dragApply(k);},{passive:false});
 mapEl.addEventListener('touchmove',e=>{if(pinch)return;const p=e.touches[0];

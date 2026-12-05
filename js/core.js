@@ -114,9 +114,12 @@ function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.l
   S.lager=(Array.isArray(S.lager)?S.lager:[]).filter(o=>o&&typeof o==='object'&&((o.t==='m'&&MACH[o.kind])||(o.t==='pen'&&ANIMALS[o.animal]))).slice(0,100).map(o=>{
     if(o.t==='m'){o.queue=[];o.done={};o.end=0;}else{o.n=Math.max(1,Math.min(MAXANI,Math.floor(+o.n)||1));o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);o.ready=0;o.end=0;}
     if('st' in o&&o.st!==2&&o.st!==3)delete o.st;return o;});
-  S.wege=Math.max(0,Math.floor(+S.wege)||0);
+  /* Wege im Lager je Art; alte Spielstände hatten nur eine Zahl (Erdwege) */
+  {const w=S.wege,n={};if(typeof w==='number')n.erde=w;else if(w&&typeof w==='object')for(const k in WEGE)n[k]=w[k];
+    S.wege={};for(const k in WEGE){const v=Math.max(0,Math.floor(+n[k])||0);if(v)S.wege[k]=v;}}
   /* Futter im Trog muss eine Liste aus Tierzahlen sein (siehe tickPen) */
   for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);
+    if(o.t==='path'&&'w' in o&&(o.w==='erde'||!WEGE[o.w]))delete o.w;
     if('st' in o&&((o.t!=='pen'&&o.t!=='m')||(o.st!==2&&o.st!==3)))delete o.st;}
   for(const t of['house','barn','board']){let hasIt=false;for(const k in S.tiles)if(S.tiles[k].t===t)hasIt=true;if(!hasIt){const d=findSpot(DIM({t}));if(d)S.tiles[d]={t};}}
   if(first){let my=4;for(const k in S.tiles){const y=+k.split(',')[1]+DIM(S.tiles[k])[1]-1;if(y>my)my=y;}S.genRows=Math.min(S.b.y1,my+1);}
