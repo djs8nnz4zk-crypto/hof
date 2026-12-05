@@ -132,7 +132,7 @@ function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.l
   for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);
     if(o.t==='path'&&'w' in o&&(o.w==='erde'||!WEGE[o.w]))delete o.w;
     if('st' in o&&((o.t!=='pen'&&o.t!=='m')||(o.st!==2&&o.st!==3)))delete o.st;}
-  houseFit();
+  houseFit();if(S.haus!==undefined&&!HAUS[S.haus])delete S.haus;
   for(const t of['house','barn','board']){let hasIt=false;for(const k in S.tiles)if(S.tiles[k].t===t)hasIt=true;if(!hasIt){const d=findSpot(DIM({t}));if(d)S.tiles[d]={t};}}
   if(first){let my=4;for(const k in S.tiles){const y=+k.split(',')[1]+DIM(S.tiles[k])[1]-1;if(y>my)my=y;}S.genRows=Math.min(S.b.y1,my+1);}
   ensureLand();

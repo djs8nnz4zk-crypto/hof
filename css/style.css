@@ -141,6 +141,8 @@ textarea{border:2px solid #ecd9a6;border-radius:10px;padding:6px;background:#fff
 .cell img.ic{width:40px;height:40px;margin:0 auto;display:block}
 .cell b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
 .cell.on{border-color:var(--ok);background:#eaf7dc}
+.grid.haeuser{grid-template-columns:repeat(3,minmax(0,1fr))}
+.haeuser .cell img.ic{width:auto;height:72px}
 .cell.lock{opacity:.5}
 .q{display:flex;gap:5px;flex-wrap:wrap}
 .q span{width:34px;height:34px;border-radius:9px;background:#fff;border:2px dashed #d8c38b;display:grid;place-items:center;font-size:20px}

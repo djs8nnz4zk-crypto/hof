@@ -78,6 +78,9 @@ const OBS={moos:{n:'Moos',e:'🍀',c:2,m:0.5},busch:{n:'Busch',e:'🌿',c:4,m:1}
 const WEGE={erde:{n:'Erdweg',img:'weg',c:2,fuge:'#d2803b'},kies:{n:'Kiesweg',img:'weg_kies',c:4,fuge:'#9c8572'},
   tritt:{n:'Trittsteine',img:'weg_tritt',c:6,fuge:'#6f8a1e'},holz:{n:'Holzscheiben',img:'weg_holz',c:8,fuge:'#7a4420'},
   pflaster:{n:'Pflaster',img:'weg_pflaster',c:12,fuge:'#8f8a5a'}};
+/* Aussehen des Wohnhauses, frei wählbar im Wohnhaus (S.haus); alle 2×3 Felder */
+const HAUS={hallen:{n:'Hallenhaus',img:'haus'},alpen:{n:'Alpenhaus',img:'haus_alpen'},bunt:{n:'Fachwerkhaus',img:'haus_bunt'}};
+const hausImg=()=>{const h=HAUS[S.haus]||HAUS.hallen;return ASSETS.has(h.img)?h.img:'haus';};
 const wegArt=o=>o&&WEGE[o.w]?o.w:'erde';
 /* Land: jedes gekaufte Feld kostet LAND.b + LAND.p × (schon gekaufte Felder); eine Erweiterung kostet die Summe ihrer Felder */
 const LAND={b:6,p:1};

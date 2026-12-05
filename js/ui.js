@@ -115,6 +115,7 @@ function openHouse(){resetArm=false;openSheet('Dein Wohnhaus',()=>{const z=S.st|
   const lb=S.lastBackup?new Date(S.lastBackup).toLocaleDateString('de-DE'):'noch keine';
   const p=me(),many=players().length>1;
   return`<div class="row">${ic('npc'+p.b)}<div class="tx"><b>${many?'Hof von '+p.n:p.n}</b><small>${many?players().length+' Spieler auf diesem Gerät':'Hier können auch andere mit eigenem Hof spielen'}</small></div><button class="btn sec" data-a="players">Spieler</button></div>`+
+  '<p><b>Aussehen</b></p><div class="grid haeuser">'+Object.keys(HAUS).map(k=>`<button class="cell ${(S.haus||'hallen')===k?'on':''}" data-a="hstil" data-v="${k}">${ic(HAUS[k].img)}${HAUS[k].n}</button>`).join('')+'</div>'+
   '<p><b>Deine Hofstatistik</b></p>'+row('Level',S.level)+row('Münzen verdient',z.muenzen||0)+row('Aufträge erledigt',z.auftraege||0)+row('Ernten eingebracht',z.ernten||0)+row('Produkte eingesammelt',z.produkte||0)+row('Kisten im Hofladen verkauft',z.verkauft||0)+row('Hindernisse weggeräumt',z.geraeumt||0)+(z.gaeste?row('Gäste im Café bewirtet',z.gaeste):'')+row('Hof besteht seit',d)+tempo(row)+
   `<p><b>Sicherung</b></p>${row('Letzte Sicherung',lb)}<p class="hint">${storeHint()}</p>
   <div class="acts"><button class="btn" data-a="backup">Sicherung speichern</button><button class="btn sec" data-a="restore">Sicherung laden</button></div>
@@ -257,6 +258,7 @@ const ACT={
     delete S.tiles[cur];(S.lager=S.lager||[]).push(o);cur=null;closeSheet();toast(lagerName(o)+' liegt jetzt im Lager. Aufstellen über Bauen → Lager.');done();},
   plant(v){if(plant(cur,v)){tool=emptyField()?v:null;closeSheet();done();}},
   rand(v){setRand(v);drawSheet();},
+  hstil(v){if(!HAUS[v])return;S.haus=v;save(true);render();drawSheet();},
   bcat(v){buildCat=v;$('#sheetBody').scrollTop=0;drawSheet();},
   move(){moveSrc=cur;tool=null;closeSheet();render();},
   feed(){const o=S.tiles[cur],a=ANIMALS[o.animal];if(o.fed.length>=MAXFEED){toast('Der Trog ist voll.');return;}

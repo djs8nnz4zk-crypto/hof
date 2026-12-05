@@ -61,6 +61,8 @@ window.HOF_ASSETS=[
 "gatter_ziege_3",
 "gedanke",
 "haus",
+"haus_alpen",
+"haus_bunt",
 "heidelbeere",
 "heidelbeere_b",
 "heidelbeere_bf",

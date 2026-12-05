@@ -1,7 +1,7 @@
 // Sonnenacker: hält das Spiel offline verfügbar. Online wird zuerst die neueste Fassung geholt.
 // Der Block zwischen den Markierungen wird von tools/aktualisieren.py geschrieben – nicht von Hand ändern.
 /* DATEILISTE-START */
-const CACHE='sonnenacker-5a2a9ca0fb';
+const CACHE='sonnenacker-a9dd13ed50';
 const FILES=['./',
 'css/style.css',
 'fonts/OFL.txt',
@@ -71,6 +71,8 @@ const FILES=['./',
 'img/gatter_ziege_3.png',
 'img/gedanke.png',
 'img/haus.png',
+'img/haus_alpen.png',
+'img/haus_bunt.png',
 'img/heidelbeere.png',
 'img/heidelbeere_b.png',
 'img/heidelbeere_bf.png',
