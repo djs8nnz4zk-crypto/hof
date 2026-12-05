@@ -51,7 +51,8 @@ const TREES={
   himbeere:{n:'Himbeeren',tn:'Himbeerstrauch',e:'🍓',lv:26,t:180,v:30,c:400,xp:5},
   johannisbeere:{n:'Johannisbeeren',tn:'Johannisbeerstrauch',e:'🍒',lv:38,t:240,v:38,c:700,xp:6},
   /* Bienenstock: steht wie ein Obstbaum, liefert Honig ohne Futter; im Baumenü unter Tiere (cat) */
-  honig:{n:'Honig',tn:'Bienenstock',e:'🍯',lv:30,t:240,v:32,c:500,xp:5,cat:'tiere'}
+  honig:{n:'Honig',tn:'Bienenstock',e:'🍯',lv:30,t:240,v:32,c:500,xp:5,cat:'tiere'},
+  kaffeekirsche:{n:'Kaffeekirschen',tn:'Kaffeestrauch',e:'☕',lv:58,t:300,v:40,c:800,xp:7}
 };
 const BUYERS=['Bäuerin Marta','Opa Willi','Lehrerin Jule','Bäcker Tom','Nachbarin Rosa','Wanderer Finn','Imkerin Lotte','Koch Emil','Postbote Karl',
   'Försterin Ida','Schüler Max','Oma Hilde','Radler Jonas','Malerin Greta','Tierärztin Nora','Handwerker Paul','Studentin Mia','Spaziergänger Otto'];
@@ -74,7 +75,10 @@ const MACH={
   webstuhl:{n:'Webstuhl',e:'🧵',lv:25,c:700},
   saftpresse:{n:'Saftpresse',e:'🧃',lv:32,c:900},
   einkochen:{n:'Einkochküche',e:'🫕',lv:12,c:250},
-  schoko:{n:'Schokoladenküche',e:'🍫',lv:39,c:1200}
+  schoko:{n:'Schokoladenküche',e:'🍫',lv:39,c:1200},
+  saegewerk:{n:'Sägewerk',e:'🪚',lv:50,c:2500},
+  schreinerei:{n:'Schreinerei',e:'🪑',lv:53,c:3000},
+  roesterei:{n:'Rösterei',e:'☕',lv:59,c:3500}
 };
 /* Ausbaustufen: ab welchem Level Stufe 2 und Stufe 3 kommen (Blatt „Levelplan“ der Tabelle,
    die fünf Stufen von Level 20 auf 20–23 verteilt).
@@ -82,7 +86,15 @@ const MACH={
    Tempo und Preise sind vorläufig, eingestellt wird in Schritt 6 (Balance). Hofladen hat keine Stufen. */
 const UPG={a_huhn:[20,62],m_muehle:[20,64],m_baeckerei:[21,66],a_kuh:[22,68],m_molkerei:[23,70],m_zuckermuehle:[22,72],a_schwein:[23,74],
   m_einkochen:[24,76],m_popcorn:[26,78],m_grill:[28,80],a_schaf:[34,82],m_kuchenofen:[35,84],m_webstuhl:[40,86],a_ziege:[47,88],
-  m_saftpresse:[47,90],m_schoko:[54,92]};
+  m_saftpresse:[47,90],m_schoko:[54,92],m_saegewerk:[65,94],m_schreinerei:[68,96],m_roesterei:[74,98]};
+/* Waldbäume (Schritt 7.5): stehen frei auf dem Rasen, wachsen einmal heran (t Minuten) und geben beim Fällen
+   q Stämme. Danach ist der Platz wieder frei, man pflanzt neu. */
+const WOOD={
+  birke:{n:'Birke',lv:49,t:360,c:40,out:'birkenstamm',q:3,xp:8},
+  kiefer:{n:'Kiefer',lv:49,t:480,c:50,out:'kiefernstamm',q:3,xp:9},
+  eiche:{n:'Eiche',lv:52,t:720,c:80,out:'eichenstamm',q:3,xp:12}
+};
+const LOGS={birkenstamm:{n:'Birkenstämme',e:'🪵',v:30},kiefernstamm:{n:'Kiefernstämme',e:'🪵',v:36},eichenstamm:{n:'Eichenstämme',e:'🪵',v:50}};
 const UPG_SPEED={1:1,2:.8,3:.6}, UPG_PRICE={2:100,3:200};
 const REC={
   hfutter:{n:'Hühnerfutter',e:'🥣',m:'muehle',lv:2,in:{weizen:2,mais:1},t:5,q:3,feed:1},
@@ -146,16 +158,33 @@ const REC={
   leinenkleid:{n:'Leinenkleid',e:'👗',m:'webstuhl',lv:45,in:{leinen:3},t:240},
   bwstoff:{n:'Baumwollstoff',e:'🧻',m:'webstuhl',lv:46,in:{baumwolle:3},t:120},
   tshirt:{n:'T-Shirt',e:'👕',m:'webstuhl',lv:47,in:{bwstoff:2},t:180},
-  bluse:{n:'Baumwollbluse',e:'👚',m:'webstuhl',lv:47,in:{bwstoff:3},t:240}
+  bluse:{n:'Baumwollbluse',e:'👚',m:'webstuhl',lv:47,in:{bwstoff:3},t:240},
+  /* Schritt 7.5: Holzkette. Sägewerk macht aus Stämmen Bretter und Balken, die Schreinerei Möbel (moebel: fürs Hofcafé,
+     nicht in Aufträgen) und Spielzeug */
+  birkenbrett:{n:'Birkenbretter',e:'🪵',m:'saegewerk',lv:50,in:{birkenstamm:1},t:45,q:2},
+  kiefernbrett:{n:'Kiefernbretter',e:'🪵',m:'saegewerk',lv:51,in:{kiefernstamm:1},t:60,q:2},
+  kiefernbalken:{n:'Kiefernbalken',e:'🪵',m:'saegewerk',lv:51,in:{kiefernstamm:2},t:90},
+  eichenbrett:{n:'Eichenbretter',e:'🪵',m:'saegewerk',lv:53,in:{eichenstamm:1},t:90,q:2},
+  birkenstuhl:{n:'Birkenstuhl',e:'🪑',m:'schreinerei',lv:53,in:{birkenbrett:3},t:120,moebel:1},
+  bauklotz:{n:'Bauklötze',e:'🧱',m:'schreinerei',lv:54,in:{birkenbrett:2},t:90},
+  kiefernbank:{n:'Kiefernbank',e:'🪑',m:'schreinerei',lv:55,in:{kiefernbrett:3,kiefernbalken:1},t:150,moebel:1},
+  holzpferd:{n:'Holzpferd',e:'🐴',m:'schreinerei',lv:55,in:{birkenbrett:3},t:150},
+  eichentisch:{n:'Eichentisch',e:'🪵',m:'schreinerei',lv:56,in:{eichenbrett:4},t:180,moebel:1},
+  kiefernregal:{n:'Kiefernregal',e:'🗄️',m:'schreinerei',lv:57,in:{kiefernbrett:4,kiefernbalken:1},t:180,moebel:1},
+  eisenbahn:{n:'Holzeisenbahn',e:'🚂',m:'schreinerei',lv:57,in:{birkenbrett:4},t:180},
+  /* Schritt 7.6: Kaffee */
+  roestkaffee:{n:'Röstkaffee',e:'☕',m:'roesterei',lv:59,in:{kaffeekirsche:3},t:90}
 };
 /* Gemeinsames Verzeichnis aller Waren mit Name, Platzhalter und Wert */
 const ITEM={};
 for(const k in CROPS) ITEM[k]={n:CROPS[k].n,e:CROPS[k].e,v:CROPS[k].v};
 for(const k in GOODS) ITEM[k]={...GOODS[k]};
 for(const k in TREES) ITEM[k]={n:TREES[k].n,e:TREES[k].e,v:TREES[k].v};
+for(const k in LOGS) ITEM[k]={...LOGS[k]};
 for(const k in REC){const r=REC[k];r.q=r.q||1;let s=0;for(const i in r.in)s+=ITEM[i].v*r.in[i];
   ITEM[k]={n:r.n,e:r.e,v:r.feed?0:Math.round((s*1.2+r.t*0.4)/r.q)};}
 const EM={};for(const k in ITEM)EM[k]=ITEM[k].e;for(const k in ANIMALS)EM[k]=ANIMALS[k].e;for(const k in MACH)EM['m_'+k]=MACH[k].e;
 for(const k in CROPS){EM[k+'_j']=EM[k+'_r']=CROPS[k].e;}
 for(const k in TREES){EM[k+'_b']='🌳';EM[k+'_bf']='🌳';}
+for(const k in WOOD){EM[k]='🌲';EM[k+'_s']='🌱';}
 EM.keim='🌱';EM.m_laden='🏪';for(let i=0;i<18;i++)EM['npc'+i]='🚶';EM.uhr='⏱️';EM.haus='🏡';EM.post='📮';EM.weg='🟫';EM.scheune='🛖';EM.tafel='📋';EM.bauen='🔨';for(const k in OBS)EM['o_'+k]=OBS[k].e;

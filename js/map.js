@@ -27,6 +27,8 @@ function tileView(k,o,t){
     if(o.ready>0)h+=doneIcons([ANIMALS[o.animal].out]);
     if(o.fed.length)h+=`<span class="chip">${fmt(o.end-t)}</span>`;else if(!o.ready)h+=`<span class="chip warn">hungrig</span>`;
     return['pen'+(o.ready?' ripe':''),h];}
+  if(o.t==='wald'){if(!WOOD[o.kind])return['grass',''];const left=o.end-t;if(left<=0)return['tree ripe',ic(o.kind,'big')];
+    const p=1-left/(WOOD[o.kind].t*MIN);return['tree',(p<.5?ic(o.kind+'_s','small'):ic(o.kind))+`<span class="chip">${fmt(left)}</span>`];}
   if(o.t==='tree'){const r=treeReady(o,t);let h=ic(o.kind+(r?'_bf':'_b'),'big');
     h+=r?`<span class="badge">${r*3}</span>`:`<span class="chip">${fmt(o.start+TREES[o.kind].t*MIN-t)}</span>`;return['tree'+(r?' ripe':''),h];}
   if(o.t==='shop'){const sold=o.slots.filter(x=>x&&t>=x.sellAt).length;let h=ic('m_laden','big');
@@ -69,6 +71,9 @@ function collectMach(k){const o=S.tiles[k];let txt=[],xp=0;for(const r in o.done
 const treeReady=(o,t)=>Math.max(0,Math.min(3,Math.floor((t-o.start)/(TREES[o.kind].t*MIN))));
 function harvestTree(k){const o=S.tiles[k],T=TREES[o.kind],t=now(),r=treeReady(o,t);if(!r)return false;inc('ernten',r);add(o.kind,r*3);floatAt(k,'+'+r*3+' '+ic(o.kind));
   o.start=r>=3?t:o.start+r*T.t*MIN;addXp(r*T.xp);return true;}
+/* Waldbaum fällen: Stämme in die Scheune, der Platz wird frei */
+function fellTree(k){const o=S.tiles[k],W=o&&WOOD[o.kind];if(!W||o.end>now())return false;add(W.out,W.q);inc('ernten');floatAt(k,'+'+W.q+' '+ic(W.out));
+  delete S.tiles[k];addXp(W.xp);return true;}
 function collectShop(k){const o=S.tiles[k],t=now();let c=0,n=0;o.slots.forEach((x,i)=>{if(x&&t>=x.sellAt){c+=x.price;n++;o.slots[i]=null;}});
   if(!n)return false;S.coins+=c;inc('verkauft',n);inc('muenzen',c);floatAt(k,'+'+c+' Münzen');addXp(n);return true;}
 function finishObs(k){const o=S.tiles[k];if(!o||o.t!=='obs')return;const O=OBS[o.kind],f=O.big?4:1;delete S.tiles[k];inc('geraeumt');let txt='frei';const r=Math.random();
@@ -116,6 +121,7 @@ function tapTile(k){
     if(harvest(k)){done();return;}
     toast(CROPS[o.crop].n+': noch '+fmt(o.end-now()));return;}
   if(o.t==='tree'){if(harvestTree(k)){done();return;}cur=k;openTree();return;}
+  if(o.t==='wald'){if(fellTree(k)){done();return;}cur=k;openWald();return;}
   if(o.t==='shop'){if(collectShop(k)){done();return;}cur=k;openShop();return;}
   if(o.t==='pen'){if(collectPen(k)){done();return;}cur=k;openPen();return;}
   if(collectMach(k)){done();return;}cur=k;openMach();

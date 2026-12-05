@@ -21,6 +21,7 @@ function openBuild(){openSheet('Bauen',()=>{
     h+='<p class="hint">Mehr Land kaufst du über die Plus-Knöpfe am Rand des Hofs.</p>';}
   if(buildCat==='tiere')for(const k in ANIMALS){const a=ANIMALS[k];h+=row(k,a.pen,'Gatter mit 2 Tieren, Platz für '+MAXANI+'. Liefert '+ITEM[a.out].n,a.pc,a.lv,'pen:'+k,'a_'+k);}
   if(buildCat==='baeume'||buildCat==='tiere')for(const k of Object.keys(TREES).sort((x,y)=>TREES[x].lv-TREES[y].lv)){const T=TREES[k];if((T.cat==='tiere')!==(buildCat==='tiere'))continue;h+=row(k+'_bf',T.tn,'Trägt alle '+dur(T.t)+' 3 '+T.n+', immer wieder',T.c,T.lv,'tree:'+k,'t_'+k);}
+  if(buildCat==='baeume')for(const k in WOOD){const W=WOOD[k];h+=row(k,W.n+' (Waldbaum)','Wächst in '+dur(W.t)+' heran, gibt beim Fällen '+W.q+' '+ITEM[W.out].n+'. Wächst nicht nach.',W.c,W.lv,'wald:'+k,'w_'+k);}
   if(buildCat==='gebaeude'){h+=row('m_laden',SHOP.n,'Regal füllen, das Dorf kauft ein',SHOP.c,SHOP.lv,'shop','laden');
     for(const k of Object.keys(MACH).sort((x,y)=>MACH[x].lv-MACH[y].lv)){const m=MACH[k];const rs=Object.keys(REC).filter(r=>REC[r].m===k).sort((x,y)=>REC[x].lv-REC[y].lv).map(r=>REC[r].n).slice(0,3).join(', ');h+=row('m_'+k,m.n,rs,m.c,m.lv,'m:'+k,'m_'+k);}}
   if(buildCat!=='land')h+='<p class="hint">Gatter und Gebäude brauchen 2×2 freie Felder. Umstellen geht später jederzeit.</p>';
@@ -60,12 +61,13 @@ function openOrders(){ordSel=null;openSheet('Auftragstafel',()=>{const t=now();
   else h+='<p class="hint">Tippe einen Zettel an. Aufträge laufen nie ab. Für jeden erledigten oder abgenommenen Zettel hängt nach einer Weile ein neuer da.</p>';
   return h+'<div class="acts"><button class="btn sec" data-a="move">Tafel umstellen</button></div>';});}
 /* Scheune: feste Reihenfolge, alles bis zum aktuellen Level erscheint, auch mit 0 */
-function storeGroups(){const g=[['Feldfrüchte',[]],['Tierprodukte',[]],['Obst',[]],['Futter',[]],['Verarbeitete Waren',[]]];
+function storeGroups(){const g=[['Feldfrüchte',[]],['Tierprodukte',[]],['Obst',[]],['Holz',[]],['Futter',[]],['Verarbeitete Waren',[]]];
   const put=(n,id,lv,key)=>{if(unlocked(lv,key)||have(id)>0)g[n][1].push(id);};
   for(const k in CROPS)put(0,k,CROPS[k].lv,k);
   for(const a in ANIMALS)put(1,ANIMALS[a].out,ANIMALS[a].lv,'a_'+a);
   for(const k in TREES)put(TREES[k].cat==='tiere'?1:2,k,TREES[k].lv,'t_'+k);
-  for(const k in REC)put(REC[k].feed?3:4,k,REC[k].lv,'r_'+k);
+  for(const k in WOOD)put(3,WOOD[k].out,WOOD[k].lv,'w_'+k);
+  for(const k in REC)put(REC[k].feed?4:5,k,REC[k].lv,'r_'+k);
   return g.filter(x=>x[1].length);}
 function openStore(){openSheet('Scheune',()=>
   storeGroups().map(([t,ids])=>`<p class="gh">${t}</p><div class="grid">`+ids.map(i=>`<div class="cell ${have(i)?'':'zero'}">${ic(i)}${ITEM[i].n}<b>${have(i)}</b></div>`).join('')+'</div>').join('')+
@@ -73,6 +75,9 @@ function openStore(){openSheet('Scheune',()=>
 function openTree(){openSheet(TREES[S.tiles[cur].kind].tn,()=>{const o=S.tiles[cur],T=TREES[o.kind],t=now(),r=treeReady(o,t);
   return`<div class="row">${ic(o.kind)}<div class="tx"><b>3 ${T.n} alle ${dur(T.t)}</b><small>${r?r*3+' Stück sind reif':'Nächste Ernte in '+fmt(o.start+T.t*MIN-t)}</small></div></div>
   <p class="hint">${T.cat==='tiere'?'Die Bienen brauchen kein Futter und sammeln':'Es trägt immer wieder und sammelt'} bis zu 3 Ernten, wenn du länger weg bist.</p><div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>`;});}
+function openWald(){openSheet(WOOD[S.tiles[cur].kind].n,()=>{const o=S.tiles[cur],W=WOOD[o.kind];
+  return`<div class="row">${ic(W.out)}<div class="tx"><b>${W.q} ${ITEM[W.out].n} beim Fällen</b><small>Fertig gewachsen in ${fmt(o.end-now())}</small></div></div>
+  <p class="hint">Waldbäume wachsen einmal heran. Nach dem Fällen ist der Platz frei, dann pflanzt du neu.</p><div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>`;});}
 let shopPick=null,shopSel=null;
 function openShop(){shopPick=null;shopSel=null;openSheet(SHOP.n,()=>{const o=S.tiles[cur],t=now();
   let h='<p class="hint">Tippe eine Kiste an, um sie zu füllen. In jede passen bis zu '+SHOP.per+' Stück. Leute aus dem Dorf kaufen kistenweise zum vollen Warenwert, auch wenn du weg bist.</p><div class="grid">';
@@ -169,7 +174,7 @@ function openHelp(){openSheet('So geht das Spiel',()=>`
   <p><b>Tiere:</b> leben im Gatter. Füttern, warten, einsammeln. Futter kommt aus der Futtermühle. Weitere Tiere kaufst du, indem du das Gatter antippst, bis zu 6 pro Gatter.</p>
   <p><b>Gebäude:</b> Zutaten einreihen, fertige Ware einsammeln.</p>
   <p><b>Ausbauen:</b> Gebäude und Gatter haben drei Stufen. Jede Stufe kostet Münzen, sieht anders aus und arbeitet schneller. Den Knopf findest du unten im Fenster.</p>
-  <p><b>Bäume und Beerensträucher:</b> einmal pflanzen, immer wieder ernten.</p>
+  <p><b>Bäume und Beerensträucher:</b> einmal pflanzen, immer wieder ernten. <b>Waldbäume</b> wachsen einmal heran und werden gefällt; die Stämme gehen ins Sägewerk.</p>
   <p><b>Land:</b> Hindernisse antippen und wegräumen: sofort gegen Münzen oder kostenlos mit Zeit.</p>
   <p><b>Scheune:</b> dein Lager, unbegrenzt.</p>
   <p><b>Mehr Land:</b> kaufst du über die Plus-Knöpfe am Rand dazu, nach oben, unten oder rechts.</p>
@@ -190,6 +195,7 @@ const ACT={
   build(v){if(v==='path'){const here=cur&&!occMap()[cur];closeSheet();tool=null;pathTool=true;if(here&&placePath(cur))save(true);cur=null;render();return;}
     let cost,obj;if(v==='field'){cost=fieldCost();obj={t:'field',crop:null,end:0};}
     else if(v==='shop'){cost=SHOP.c;obj={t:'shop',slots:Array(SHOP.start).fill(null)};}
+    else if(v.startsWith('wald:')){const a=v.slice(5);cost=WOOD[a].c;obj={t:'wald',kind:a,end:now()+WOOD[a].t*MIN};}
     else if(v.startsWith('tree:')){const a=v.slice(5);cost=TREES[a].c;obj={t:'tree',kind:a,start:now()};}
     else if(v.startsWith('pen:')){const a=v.slice(4);cost=ANIMALS[a].pc;obj={t:'pen',animal:a,n:2,fed:[],end:0,ready:0};}
     else{const m=v.slice(2);cost=MACH[m].c;obj={t:'m',kind:m,queue:[],end:0,done:{}};}

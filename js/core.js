@@ -40,7 +40,7 @@ function dayAdd(i,n){if(!S.st)S.st={seit:now()};const t=S.st.tag&&typeof S.st.ta
 /* Ist etwas freigeschaltet? Level erreicht oder aus der Zeit vor dem Levelplan schon frei (S.frei).
    Schlüssel: Pflanze = id, Tiere a_, Bäume t_, Gebäude m_, Rezepte r_ */
 function newLv(k){if(k==='laden')return SHOP.lv;const[p,id]=k.includes('_')?[k.slice(0,2),k.slice(2)]:['',k];
-  const o=p==='a_'?ANIMALS[id]:p==='t_'?TREES[id]:p==='m_'?MACH[id]:p==='r_'?REC[id]:CROPS[id];return o?o.lv:999;}
+  const o=p==='a_'?ANIMALS[id]:p==='t_'?TREES[id]:p==='w_'?WOOD[id]:p==='m_'?MACH[id]:p==='r_'?REC[id]:CROPS[id];return o?o.lv:999;}
 const unlocked=(lv,k,s=S)=>lv<=s.level||!!(s.frei&&s.frei[k]);
 /* Größen in Feldern: Scheune 3×2, Gebäude, Ställe, Hofladen, Wohnhaus und Auftragstafel 2×2, alles andere 1×1 */
 const DIM=o=>o.t==='barn'?[3,2]:(o.t==='m'||o.t==='pen'||o.t==='shop'||o.t==='house'||(o.t==='obs'&&OBS[o.kind].big))?[2,2]:[1,1];
@@ -190,8 +190,9 @@ function orderable(){/* nur Freigeschaltetes, Waren aus Gebäuden nur, wenn das 
   const a=[];for(const k in CROPS)if(unlocked(CROPS[k].lv,k))a.push([k,'c']);
   for(const k in ANIMALS)if(own['a_'+k])a.push([ANIMALS[k].out,'g']);
   for(const k in TREES)if(own['t_'+k])a.push([k,'g']);
-  for(const k in REC)if(unlocked(REC[k].lv,'r_'+k)&&!REC[k].feed&&own['m_'+REC[k].m]&&Object.keys(REC[k].in).every(i=>CROPS[i]||a.some(x=>x[0]===i)))a.push([k,'p']);return a;}
-function makeOrder(){const pool=orderable();const r=Math.random();let cnt=r<.5?1:r<.85?2:3;cnt=Math.min(cnt,pool.length);
+  for(const k in WOOD)if(unlocked(WOOD[k].lv,'w_'+k))a.push([WOOD[k].out,'x']);  /* Stämme: nur als Zutat, nicht selbst bestellt */
+  for(const k in REC)if(unlocked(REC[k].lv,'r_'+k)&&!REC[k].feed&&!REC[k].moebel&&own['m_'+REC[k].m]&&Object.keys(REC[k].in).every(i=>CROPS[i]||a.some(x=>x[0]===i)))a.push([k,'p']);return a;}
+function makeOrder(){const pool=orderable().filter(x=>x[1]!=='x');const r=Math.random();let cnt=r<.5?1:r<.85?2:3;cnt=Math.min(cnt,pool.length);
   const need={};let total=0;while(Object.keys(need).length<cnt){const[p,ty]=pool[rnd(0,pool.length-1)];if(need[p])continue;
     const q=ty==='c'?rnd(4,10):ty==='g'?rnd(2,5):rnd(1,3);need[p]=q;total+=q*ITEM[p].v;}
   const coins=Math.round(total*1.3)+3;return{need,coins,xp:Math.round(coins*ORDER_XP)+2};}
@@ -204,6 +205,7 @@ function tickAll(){const t=now();let ch=false;if(S.job&&t>=S.job.end){const o=S.
 function unlocksAt(l){const a=[],fr=k=>!!(S.frei&&S.frei[k]);if(SHOP.lv===l&&!fr('laden'))a.push(['m_laden',SHOP.n]);for(const k in CROPS)if(CROPS[k].lv===l&&!fr(k))a.push([k,CROPS[k].n]);
   for(const k in ANIMALS)if(ANIMALS[k].lv===l&&!fr('a_'+k))a.push([k,ANIMALS[k].pen]);
   for(const k in TREES)if(TREES[k].lv===l&&!fr('t_'+k))a.push([k+'_bf',TREES[k].tn]);
+  for(const k in WOOD)if(WOOD[k].lv===l&&!fr('w_'+k))a.push([k,WOOD[k].n+' (Waldbaum)']);
   for(const k in MACH)if(MACH[k].lv===l&&!fr('m_'+k))a.push(['m_'+k,MACH[k].n]);
   for(const k in REC)if(REC[k].lv===l&&MACH[REC[k].m].lv<l&&!fr('r_'+k))a.push([k,REC[k].n]);
   for(const k in UPG)UPG[k].forEach((v,i)=>{if(v!==l)return;const id=k.slice(2),pen=k[0]==='a';
