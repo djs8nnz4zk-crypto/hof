@@ -27,7 +27,11 @@ const CROPS={
   tomate:{n:'Tomaten',e:'🍅',lv:27,t:360,v:50,xp:9},
   salat:{n:'Salat',e:'🥬',lv:21,t:120,v:24,xp:5},
   flachs:{n:'Flachs',e:'🌾',lv:43,t:240,v:40,xp:8},
-  baumwolle:{n:'Baumwolle',e:'☁️',lv:45,t:300,v:45,xp:9}
+  baumwolle:{n:'Baumwolle',e:'☁️',lv:45,t:300,v:45,xp:9},
+  /* Schritt 9: Level 61–100 */
+  zwiebel:{n:'Zwiebeln',e:'🧅',lv:64,t:300,v:48,xp:9},
+  sonnenblume:{n:'Sonnenblumen',e:'🌻',lv:70,t:420,v:58,xp:11},
+  lavendel:{n:'Lavendel',e:'💜',lv:82,t:540,v:70,xp:13}
 };
 const ANIMALS={
   huhn:{n:'Huhn',pl:'Hühner',pen:'Hühnergatter',e:'🐔',lv:2,feed:'hfutter',out:'ei',t:10,pc:30,ac:15,xp:1},
@@ -52,7 +56,11 @@ const TREES={
   johannisbeere:{n:'Johannisbeeren',tn:'Johannisbeerstrauch',e:'🍒',lv:38,t:240,v:38,c:700,xp:6},
   /* Bienenstock: steht wie ein Obstbaum, liefert Honig ohne Futter; im Baumenü unter Tiere (cat) */
   honig:{n:'Honig',tn:'Bienenstock',e:'🍯',lv:30,t:240,v:32,c:500,xp:5,cat:'tiere'},
-  kaffeekirsche:{n:'Kaffeekirschen',tn:'Kaffeestrauch',e:'☕',lv:58,t:300,v:40,c:800,xp:7}
+  kaffeekirsche:{n:'Kaffeekirschen',tn:'Kaffeestrauch',e:'☕',lv:58,t:300,v:40,c:800,xp:7},
+  /* Schritt 9 */
+  heidelbeere:{n:'Heidelbeeren',tn:'Heidelbeerstrauch',e:'🫐',lv:61,t:300,v:44,c:900,xp:8},
+  walnuss:{n:'Walnüsse',tn:'Walnussbaum',e:'🌰',lv:76,t:420,v:55,c:1100,xp:10},
+  pfirsich:{n:'Pfirsiche',tn:'Pfirsichbaum',e:'🍑',lv:88,t:480,v:62,c:1300,xp:11}
 };
 const BUYERS=['Bäuerin Marta','Opa Willi','Lehrerin Jule','Bäcker Tom','Nachbarin Rosa','Wanderer Finn','Imkerin Lotte','Koch Emil','Postbote Karl',
   'Försterin Ida','Schüler Max','Oma Hilde','Radler Jonas','Malerin Greta','Tierärztin Nora','Handwerker Paul','Studentin Mia','Spaziergänger Otto'];
@@ -176,15 +184,41 @@ const REC={
   roestkaffee:{n:'Röstkaffee',e:'☕',m:'roesterei',lv:59,in:{kaffeekirsche:3},t:90},
   /* Nur fürs Hofcafé (cafe: nicht in Aufträgen) */
   kaffee:{n:'Kaffee',e:'☕',m:'roesterei',lv:59,in:{roestkaffee:1},t:10,cafe:1},
-  milchkaffee:{n:'Milchkaffee',e:'☕',m:'roesterei',lv:60,in:{roestkaffee:1,milch:1},t:15,cafe:1}
+  milchkaffee:{n:'Milchkaffee',e:'☕',m:'roesterei',lv:60,in:{roestkaffee:1,milch:1},t:15,cafe:1},
+  /* Schritt 9: Level 61–100. Zutaten kommen später in neuen Rezepten wieder (Heidelbeeren bis zur Torte). */
+  hmuffin:{n:'Heidelbeermuffins',e:'🧁',m:'baeckerei',lv:63,in:{heidelbeere:2,weizen:2,ei:1,zucker:1},t:60},
+  zsuppe:{n:'Zwiebelsuppe',e:'🥣',m:'einkochen',lv:66,in:{zwiebel:3,sahne:1},t:90},
+  pizza:{n:'Pizza',e:'🍕',m:'kuchenofen',lv:67,in:{weizen:2,tomate:2,kaese:1,zwiebel:1},t:90},
+  hmarmelade:{n:'Heidelbeermarmelade',e:'🫙',m:'einkochen',lv:69,in:{heidelbeere:3,zucker:1},t:120},
+  soel:{n:'Sonnenblumenöl',e:'🫒',m:'saftpresse',lv:71,in:{sonnenblume:2},t:90},
+  wollmuetze:{n:'Wollmütze',e:'🧶',m:'webstuhl',lv:73,in:{wolle:3},t:180},
+  hpfannkuchen:{n:'Heidelbeerpfannkuchen',e:'🥞',m:'grill',lv:75,in:{weizen:2,ei:2,milch:1,heidelbeere:2,sirup:1},t:60},
+  sbrot:{n:'Sonnenblumenbrot',e:'🍞',m:'baeckerei',lv:77,in:{weizen:3,sonnenblume:1},t:90},
+  schaukelstuhl:{n:'Schaukelstuhl',e:'🪑',m:'schreinerei',lv:78,in:{kiefernbrett:4,birkenbrett:2},t:210,moebel:1},
+  wkuchen:{n:'Walnusskuchen',e:'🍰',m:'kuchenofen',lv:79,in:{walnuss:3,weizen:2,ei:2,butter:1},t:150},
+  bratkartoffeln:{n:'Bratkartoffeln',e:'🥔',m:'grill',lv:81,in:{kartoffel:3,zwiebel:1,soel:1},t:60},
+  lkeks:{n:'Lavendelkekse',e:'🍪',m:'baeckerei',lv:83,in:{lavendel:1,weizen:2,butter:1,zucker:1},t:60},
+  heisseschoko:{n:'Heiße Schokolade',e:'☕',m:'schoko',lv:85,in:{kakao:1,milch:2,zucker:1},t:30},
+  wpralinen:{n:'Walnusspralinen',e:'🍫',m:'schoko',lv:86,in:{walnuss:2,schokolade:1,sahne:1},t:150},
+  lsirup:{n:'Lavendelsirup',e:'🍶',m:'zuckermuehle',lv:87,in:{lavendel:2,zucker:2},t:120},
+  psaft:{n:'Pfirsichsaft',e:'🧃',m:'saftpresse',lv:89,in:{pfirsich:2},t:90},
+  puppenhaus:{n:'Puppenhaus',e:'🏠',m:'schreinerei',lv:90,in:{birkenbrett:4,kiefernbrett:2,kiefernbalken:1},t:240},
+  pmarmelade:{n:'Pfirsichmarmelade',e:'🫙',m:'einkochen',lv:91,in:{pfirsich:3,zucker:1},t:150},
+  sommersalat:{n:'Sommersalat',e:'🥗',m:'einkochen',lv:93,in:{salat:2,pfirsich:1,walnuss:1,soel:1},t:30},
+  lkissen:{n:'Lavendelkissen',e:'🛏️',m:'webstuhl',lv:94,in:{leinen:1,lavendel:2},t:150},
+  hkaesekuchen:{n:'Heidelbeer-Käsekuchen',e:'🍰',m:'kuchenofen',lv:96,in:{kaese:1,heidelbeere:2,ei:2,weizen:1},t:150},
+  muesli:{n:'Müsliriegel',e:'🥜',m:'baeckerei',lv:97,in:{sonnenblume:1,walnuss:1,heidelbeere:1,honig:1},t:60},
+  zbrot:{n:'Zwiebelbrot',e:'🍞',m:'baeckerei',lv:99,in:{weizen:3,zwiebel:2},t:90},
+  torte:{n:'Sonnenacker-Torte',e:'🎂',m:'kuchenofen',lv:100,in:{erdbeere:2,heidelbeere:2,sahne:2,schokolade:1,weizen:2},t:300}
 };
 /* Hofcafé (Schritt 7.7): 3×2 Felder wie die Scheune. Innen ein Raster (cols × rows) für Tische und Stühle aus der
    Schreinerei. Ein Stuhl oder eine Bank direkt neben einem Tisch ist ein Sitzplatz; wie viele genutzt werden, hängt
    vom Level ab (seats: [ab Level, Plätze]). Gäste sind die 18 Dorfleute, sie warten nie ungeduldig. */
 const CAFE={n:'Hofcafé',lv:59,c:5000,cols:10,rows:4,seats:[[59,4],[65,6],[75,8],[85,10],[95,12]],
-  furn:{eichentisch:'tisch',birkenstuhl:'stuhl',kiefernbank:'stuhl',kiefernregal:'regal'},
+  furn:{eichentisch:'tisch',birkenstuhl:'stuhl',kiefernbank:'stuhl',schaukelstuhl:'stuhl',kiefernregal:'regal'},
   menu:['kaffee','milchkaffee','schokomilch','milch','ksaft','tsaft','esaft','kkuchen','kukuchen','apfelkuchen','kirschkuchen',
-    'schokokuchen','speckburger','kaeseburger','sojaburger','hofburger','obstsalat','salatteller']};
+    'schokokuchen','speckburger','kaeseburger','sojaburger','hofburger','obstsalat','salatteller',
+    'pizza','hpfannkuchen','wkuchen','heisseschoko','psaft','hkaesekuchen','torte']};
 /* Gemeinsames Verzeichnis aller Waren mit Name, Platzhalter und Wert */
 const ITEM={};
 for(const k in CROPS) ITEM[k]={n:CROPS[k].n,e:CROPS[k].e,v:CROPS[k].v};

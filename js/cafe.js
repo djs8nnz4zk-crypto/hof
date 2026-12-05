@@ -39,7 +39,7 @@ function topHtml(){const n=S.cafe.g.length;return`<b>${CAFE.n}</b><span>${n?n+(n
   (cafeEdit?'<button class="btn" data-c="done">Fertig</button>':'')+'<button class="x" data-c="close" aria-label="Schließen">✕</button>';}
 function roomHtml(){const c=S.cafe,gi={};c.g.forEach((g,i)=>{if(!cafeWalk.has(gid(g)))gi[g.k]=i;});let room='';
   for(const k in c.f){const[x,y]=cxy(k),id=c.f[k],g=c.g[gi[k]];
-    room+=`<button class="cf ${CAFE.furn[id]}${id==='birkenstuhl'&&seatDir(k)>0?' sp':''} ${cafeEdit&&cafeSel===k?'on':''}" data-c="cell" data-v="${k}" style="left:${CX(x)}%;top:${CY(y)}%;z-index:${y*3+1}" aria-label="${ITEM[id].n}">${ic(id)}`+
+    room+=`<button class="cf ${CAFE.furn[id]}${(id==='birkenstuhl'&&seatDir(k)>0)||(id==='schaukelstuhl'&&seatDir(k)<0)?' sp':''} ${cafeEdit&&cafeSel===k?'on':''}" data-c="cell" data-v="${k}" style="left:${CX(x)}%;top:${CY(y)}%;z-index:${y*3+1}" aria-label="${ITEM[id].n}">${ic(id)}`+
       (g?`<span class="gast${seatDir(k)<0?' l':''}">${ic('sitz'+g.p)}</span><span class="wunsch${seatDir(k)<0?' l':''}">${ic('gedanke')}${ic(g.w)}</span>`:'')+'</button>';}
   if(cafeEdit)for(let y=0;y<CAFE.rows;y++)for(let x=0;x<CAFE.cols;x++){const k=x+','+y;if(!c.f[k])room+=`<button class="cf frei ${cafePick||cafeSel?'ziel':''}" data-c="empty" data-v="${k}" style="left:${CX(x)}%;top:${CY(y)}%" aria-label="freies Feld"></button>`;}
   return room;}
