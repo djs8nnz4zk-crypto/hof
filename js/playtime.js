@@ -48,7 +48,10 @@ function visitTick(){if(document.hidden||!S)return;const t=now(),gap=visitAlive&
   if(!gap||$('#timeup'))return;visitCount();if(!S.fresh&&!loadProblem){playAsk=true;askPlay();}}
 /* Vor einem Neuladen, das das Spiel selbst auslöst: Eine noch offene Frage kommt danach wieder */
 function visitKeepAsk(){if(playAsk||(sheetFn&&$('.besuch')))try{sessionStorage.setItem(VISIT_SS+'-fragen','1');}catch(e){}}
-function askPlay(){if(!playAsk)return;if(playEnd||$('#timeup')||$('#sheet').classList.contains('nox'))return;playAsk=false;openPlay(true);}
+/* Fragt nur, wenn kein anderes Fenster offen ist (sonst gingen dort Eingaben verloren); dann kommt die Frage beim Schließen.
+   Ist die Frage schon offen, zeigt sie einfach die neue Zahl. */
+function askPlay(){if(!playAsk)return;if(sheetFn&&$('#sheetBody .besuch')){playAsk=false;return;}
+  if(playEnd||$('#timeup')||sheetFn||$('#sheet').classList.contains('nox'))return;playAsk=false;openPlay(true);}
 /* Großes Hinweisfeld über allem, ohne Knopf */
 function showTimeUp(end){let el=$('#timeup');if(!el){el=document.createElement('div');el.id='timeup';document.body.appendChild(el);}
   closeSheet();visitSeen(true);const t=()=>{const rest=end+PLAY_PAUSE-now();

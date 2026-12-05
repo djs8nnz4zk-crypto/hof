@@ -18,7 +18,7 @@ function patchKids(a,b){const an=[...a.childNodes],bn=[...b.childNodes];
     for(const at of y.attributes)if(x.getAttribute(at.name)!==at.value)x.setAttribute(at.name,at.value);
     patchKids(x,y);});
   for(let i=an.length-1;i>=bn.length;i--)a.removeChild(an[i]);}
-function dur(min){const s=Math.round(min*60);if(s<60)return s+' s';if(s<3600){const m=Math.floor(s/60),r=s%60;return m+' min'+(r?' '+r+' s':'');}const h=Math.floor(s/3600),r=Math.round(s%3600/60);return h+' h'+(r?' '+r+' min':'');}
+function dur(min){const s=Math.round(min*60);if(s<60)return s+' s';if(s<3600){const m=Math.floor(s/60),r=s%60;return m+' min'+(r?' '+r+' s':'');}const m=Math.round(s/60),h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+r+' min':'');}
 const xpNeed=l=>Math.round(XP_F*Math.pow(l,XP_E));
 const rowsFor=l=>Math.min(22,10+Math.floor((l-1)/2));
 const have=id=>S.items[id]||0;

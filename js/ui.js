@@ -5,7 +5,7 @@
 let sheetFn=null,sheetStatic=false,sheetModal=false;
 function openSheet(title,fn,stat,modal){sheetFn=fn;sheetStatic=!!stat;sheetModal=!!modal;$('#sheetBody')._h=null;$('#sheetTitle').textContent=title;$('#sheetBody').scrollTop=0;drawSheet();$('#ov').classList.add('on');}
 function drawSheet(){if(!sheetFn)return;const b=$('#sheetBody'),h=sheetFn();if(b._h===h)return;const neu=b._h==null;b._h=h;const st=b.scrollTop;if(neu)b.innerHTML=h;else morph(b,h);b.scrollTop=st;}
-function closeSheet(){if($('#sheet').classList.contains('nox'))return;sheetFn=null;$('#ov').classList.remove('on');}
+function closeSheet(){if($('#sheet').classList.contains('nox'))return;sheetFn=null;$('#ov').classList.remove('on');if(playAsk)setTimeout(askPlay,0);}
 $('#sheetX').addEventListener('click',closeSheet);
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&!sheetModal)closeSheet();});
 function needs(inp,mult){return Object.keys(inp).map(i=>{const n=inp[i]*(mult||1);return`<span class="need ${have(i)>=n?'ok':'no'}">${ic(i)} ${have(i)}/${n} ${ITEM[i].n}</span>`;}).join('');}
@@ -270,7 +270,7 @@ const ACT={
     if(ps.length>=PL_MAX)return;const id=Math.max(...ps.map(p=>p.id))+1;
     /* Reste eines früher entfernten Spielers mit derselben Nummer beiseitelegen, damit der neue Hof leer beginnt */
     try{const old=localStorage.getItem(saveKey(id));if(old){localStorage.setItem(saveKey(id)+'-entfernt',old);localStorage.removeItem(saveKey(id));}}catch(e){}
-    ps.push({id,n,b:plForm.b});savePlayers(ps);markPlayer(id);if(!S.fresh)saveLocal();location.reload();},
+    ps.push({id,n,b:plForm.b});savePlayers(ps);markPlayer(id);if(!S.fresh)saveLocal();visitKeepAsk();location.reload();},
   pldel(v){const id=+v;if(id===1||id===PID)return;if(plDel!==id){plDel=id;drawSheet();return;}
     try{const k=saveKey(id),j=localStorage.getItem(k);if(j)localStorage.setItem(k+'-entfernt',j);localStorage.removeItem(k);}catch(e){}
     savePlayers(players().filter(p=>p.id!==id));plDel=null;toast('Spieler entfernt');drawSheet();},
