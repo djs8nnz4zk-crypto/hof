@@ -53,8 +53,9 @@ function dayAdd(i,n){if(!S.st)S.st={seit:now()};const t=S.st.tag&&typeof S.st.ta
 function newLv(k){if(k==='laden')return SHOP.lv;if(k==='cafe')return CAFE.lv;const[p,id]=k.includes('_')?[k.slice(0,2),k.slice(2)]:['',k];
   const o=p==='a_'?ANIMALS[id]:p==='t_'?TREES[id]:p==='w_'?WOOD[id]:p==='m_'?MACH[id]:p==='r_'?REC[id]:CROPS[id];return o?o.lv:999;}
 const unlocked=(lv,k,s=S)=>lv<=s.level||!!(s.frei&&s.frei[k]);
-/* Größen in Feldern: Scheune 3×2, Gebäude, Ställe, Hofladen, Wohnhaus und Auftragstafel 2×2, alles andere 1×1 */
-const DIM=o=>o.t==='barn'||o.t==='cafe'?[3,2]:(o.t==='m'||o.t==='pen'||o.t==='shop'||o.t==='house'||(o.t==='obs'&&OBS[o.kind].big))?[2,2]:[1,1];
+/* Größen in Feldern: Scheune und Café 3×2, Wohnhaus 2×3 (seit 05.12.2026, vorher 2×2), Gebäude, Ställe, Hofladen
+   und große Hindernisse 2×2, alles andere 1×1 */
+const DIM=o=>o.t==='barn'||o.t==='cafe'?[3,2]:o.t==='house'?[2,3]:(o.t==='m'||o.t==='pen'||o.t==='shop'||(o.t==='obs'&&OBS[o.kind].big))?[2,2]:[1,1];
 function occMap(skip){const m={};for(const k in S.tiles){if(k===skip)continue;const[x,y]=k.split(',').map(Number),[w,h]=DIM(S.tiles[k]);for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)m[(x+dx)+','+(y+dy)]=k;}return m;}
 function fits(x,y,d,m){const b=S.b;if(x<0||y<b.y0||x+d[0]>b.x1||y+d[1]>b.y1)return false;for(let dy=0;dy<d[1];dy++)for(let dx=0;dx<d[0];dx++)if(m[(x+dx)+','+(y+dy)])return false;return true;}
 function spotNear(k,d,skip){const m=occMap(skip),[x,y]=k.split(',').map(Number);for(let dy=0;dy<d[1];dy++)for(let dx=0;dx<d[0];dx++)if(fits(x-dx,y-dy,d,m))return(x-dx)+','+(y-dy);return null;}
@@ -101,6 +102,16 @@ function migrate(){if(S.map===2)return;const old=S.tiles,big=[];S.tiles={};
     if(DIM(o)[0]>1)big.push([k,o]);else S.tiles[k]=o;}
   for(const[k,o]of big){const d=spotNear(k,DIM(o))||findSpot(DIM(o));if(d)S.tiles[d]=o;}
   S.genRows=0;S.map=2;}
+/* Das Wohnhaus ist seit 05.12.2026 2×3 statt 2×2 groß. Passt es nicht mehr, wo es steht: eine Reihe höher,
+   sonst Wege (ins Lager) und kleine Hindernisse in der neuen Reihe wegräumen, sonst der nächste freie Platz. */
+function houseFit(){const k=Object.keys(S.tiles).find(q=>S.tiles[q].t==='house');if(!k)return;const d=DIM(S.tiles[k]),m=occMap(k),[x,y]=k.split(',').map(Number);
+  const moveTo=n=>{if(n!==k){S.tiles[n]=S.tiles[k];delete S.tiles[k];}};
+  if(fits(x,y,d,m))return;if(fits(x,y-1,d,m))return moveTo(x+','+(y-1));
+  const low=[x+','+(y+2),(x+1)+','+(y+2)],own=low.map(c=>m[c]).filter(Boolean);
+  if(y+3<=S.b.y1&&x+2<=S.b.x1&&own.every(q=>{const o=S.tiles[q];return o.t==='path'||(o.t==='obs'&&DIM(o)[0]===1);})){
+    for(const q of own){const o=S.tiles[q];if(o.t==='path'){const a=wegArt(o);S.wege[a]=(S.wege[a]||0)+1;}delete S.tiles[q];}return;}
+  let best=null,bd=1e9;for(let yy=S.b.y0;yy<S.b.y1;yy++)for(let xx=0;xx<S.b.x1;xx++)if(fits(xx,yy,d,m)){const e=Math.abs(xx-x)+Math.abs(yy-y);if(e<bd){bd=e;best=xx+','+yy;}}
+  if(best)moveTo(best);}
 function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.level),S.genRows||0),x1:COLS};migrate();
   for(const k in S.tiles)if(S.tiles[k].t==='mail')delete S.tiles[k];
   countLand();
@@ -121,6 +132,7 @@ function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.l
   for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);
     if(o.t==='path'&&'w' in o&&(o.w==='erde'||!WEGE[o.w]))delete o.w;
     if('st' in o&&((o.t!=='pen'&&o.t!=='m')||(o.st!==2&&o.st!==3)))delete o.st;}
+  houseFit();
   for(const t of['house','barn','board']){let hasIt=false;for(const k in S.tiles)if(S.tiles[k].t===t)hasIt=true;if(!hasIt){const d=findSpot(DIM({t}));if(d)S.tiles[d]={t};}}
   if(first){let my=4;for(const k in S.tiles){const y=+k.split(',')[1]+DIM(S.tiles[k])[1]-1;if(y>my)my=y;}S.genRows=Math.min(S.b.y1,my+1);}
   ensureLand();
