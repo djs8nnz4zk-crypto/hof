@@ -24,21 +24,30 @@ function bigToast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');c
 const playBtns=l=>[5,10,15,20,30].map(m=>`<button class="btn ${l?'sec':''}" data-a="play" data-v="${m}">${m} Minuten</button>`).join('');
 function openPlay(start){openSheet('Spielzeit',()=>(start?`<p class="besuch">${ic('uhr')}<span>${visitN>1?'Du öffnest das Spiel heute zum <b>'+visitN+'.</b> Mal.':'Du öffnest das Spiel heute zum ersten Mal.'}</span></p>`:'')+`<p>Wie lange möchtest du spielen? Oben läuft dann eine Uhr mit. Eine Minute vor Schluss sagt dir das Spiel Bescheid.</p><div class="acts">${playBtns()}</div>`+(playEnd?'<div class="acts"><button class="btn red" data-a="playstop">Uhr ausschalten</button></div>':'')+
   (start?'<p class="hint">Ohne Uhr spielen? Dann schließ einfach dieses Fenster.</p>':''));}
-/* Besuche: Beim Öffnen fragt das Spiel nach der Spielzeit und sagt, zum wievielten Mal es heute geöffnet wird.
-   Wer weniger als 5 Minuten weg war (Neuladen, kurz eine Nachricht lesen), öffnet es nicht neu. Gilt für das ganze Gerät. */
-const VISIT_KEY=SAVE_BASE+'-besuche',VISIT_GAP=5*MIN;
-let visitN=0,playAsk=false;
+/* Besuche: Beim Öffnen fragt das Spiel nach der Spielzeit und sagt, zum wievielten Mal es heute geöffnet wird (für das ganze Gerät).
+   Als Öffnen zählt: jeder Kaltstart der App (neue Sitzung im Browser), und das Zurückkommen nach mindestens 2 Minuten
+   im Hintergrund. Neuladen (neue Version, anderer Spieler) zählt nur nach einer solchen Pause.
+   Die Pause misst das Spiel selbst im Speicher: Der Sekundentakt merkt sich, wann das Spiel zuletzt sichtbar lief. Ist danach
+   eine Lücke, war das Spiel weg, egal ob zuerst ein Zeitgeber oder das Sichtbar-Ereignis kommt. */
+const VISIT_KEY=SAVE_BASE+'-besuche',VISIT_SS=SAVE_BASE+'-offen',VISIT_GAP=2*MIN;
+let visitN=0,playAsk=false,visitAlive=0;
 function visitGet(){let v=null;try{v=JSON.parse(localStorage.getItem(VISIT_KEY));}catch(e){}return v&&typeof v==='object'?v:{};}
 function visitPut(v){try{localStorage.setItem(VISIT_KEY,JSON.stringify(v));}catch(e){}}
-/* Merkt sich, dass das Spiel gerade offen ist; nach Ablauf der Spielzeit zählt das nächste Öffnen wieder neu */
+/* Für das Neuladen: wann das Spiel zuletzt offen war. Nach Ablauf der Spielzeit (0) zählt das nächste Öffnen wieder neu. */
 function visitSeen(force){if(document.hidden&&force!==true)return;const v=visitGet();v.last=$('#timeup')?0:now();visitPut(v);}
-/* Zählt ein neues Öffnen; true, wenn gefragt werden soll */
-function visitStart(){const t=now(),v=visitGet(),d=dayKey(new Date(t));
-  if(Number.isFinite(v.last)&&t>=v.last&&t-v.last<VISIT_GAP){visitSeen();return false;}
-  v.n=(v.d===d&&Number.isFinite(v.n)&&v.n>0?Math.floor(v.n):0)+1;v.d=d;v.last=t;visitPut(v);visitN=v.n;return true;}
-/* Prüft, ob das Spiel gerade neu geöffnet wurde, und fragt dann. Läuft beim Start, beim Zurückkommen und alle 15 Sekunden:
-   Was nach einer Pause zuerst läuft, merkt die Lücke (am iPhone kommen Zeitgeber manchmal vor dem Sichtbar-Ereignis). */
-function visitOpen(){if(document.hidden||!S||$('#timeup'))return;if(visitStart()&&!S.fresh&&!loadProblem){playAsk=true;askPlay();}}
+function visitCount(){const t=now(),v=visitGet(),d=dayKey(new Date(t));
+  v.n=(v.d===d&&Number.isFinite(v.n)&&v.n>0?Math.floor(v.n):0)+1;v.d=d;v.last=t;visitPut(v);visitN=v.n;}
+/* Beim Laden der Seite; true, wenn gefragt werden soll */
+function visitBoot(){let warm=false,ask=false;try{warm=!!sessionStorage.getItem(VISIT_SS);sessionStorage.setItem(VISIT_SS,'1');
+    ask=!!sessionStorage.getItem(VISIT_SS+'-fragen');sessionStorage.removeItem(VISIT_SS+'-fragen');}catch(e){}
+  const v=visitGet(),t=now();visitAlive=t;
+  if(warm&&Number.isFinite(v.last)&&v.last>0&&t>=v.last&&t-v.last<VISIT_GAP){if(ask)visitN=v.n|0;return ask;}
+  visitCount();return true;}
+/* Jede Sekunde und beim Sichtbarwerden */
+function visitTick(){if(document.hidden||!S)return;const t=now(),gap=visitAlive&&t-visitAlive>=VISIT_GAP;visitAlive=t;
+  if(!gap||$('#timeup'))return;visitCount();if(!S.fresh&&!loadProblem){playAsk=true;askPlay();}}
+/* Vor einem Neuladen, das das Spiel selbst auslöst: Eine noch offene Frage kommt danach wieder */
+function visitKeepAsk(){if(playAsk||(sheetFn&&$('.besuch')))try{sessionStorage.setItem(VISIT_SS+'-fragen','1');}catch(e){}}
 function askPlay(){if(!playAsk)return;if(playEnd||$('#timeup')||$('#sheet').classList.contains('nox'))return;playAsk=false;openPlay(true);}
 /* Großes Hinweisfeld über allem, ohne Knopf */
 function showTimeUp(end){let el=$('#timeup');if(!el){el=document.createElement('div');el.id='timeup';document.body.appendChild(el);}

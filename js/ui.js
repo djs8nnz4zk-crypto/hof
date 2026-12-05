@@ -260,7 +260,7 @@ const ACT={
   players(){openPlayers(false);},
   plchoose(){openPlayers(true);},
   plpick(v){const id=+v;markPlayer(id);if(id===PID){if(loadProblem){openLoadProblem();return;}$('#sheet').classList.remove('nox');closeSheet();if(S.fresh)openWelcome();else askPlay();return;}
-    if(!S.fresh)saveLocal();location.reload();},
+    if(!S.fresh)saveLocal();visitKeepAsk();location.reload();},
   plnew(){openPlayerForm(0);},
   pledit(){openPlayerForm(PID);},
   plpic(v){plForm.n=$('#plName').value;plForm.b=+v;drawSheet();},

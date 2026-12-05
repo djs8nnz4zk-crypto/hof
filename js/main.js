@@ -19,11 +19,11 @@ if(ASSETS.has('gatter')){document.documentElement.style.setProperty('--gatter','
 if(ASSETS.has('zettel')){document.documentElement.style.setProperty('--zettel','url("'+cssSrc('zettel')+'")');document.body.classList.add('haszettel');}
 if(ASSETS.has('kiste')){document.documentElement.style.setProperty('--kiste','url("'+cssSrc('kiste')+'")');document.body.classList.add('haskiste');}
 try{tickAll();buildMap();render();}catch(e){startBroken();tickAll();buildMap();render();}
-playLoad();updTimer();setRand(rand());playAsk=visitStart()&&!S.fresh;
+playLoad();updTimer();setRand(rand());playAsk=visitBoot()&&!S.fresh;
 if(loadProblem)openLoadProblem();else if(iosTab())openInstall();else if(mustChoose())openPlayers(true);else if(S.fresh)openWelcome();else askPlay();
-setInterval(visitOpen,15000);window.addEventListener('pageshow',e=>{if(e.persisted)visitOpen();});
-setInterval(()=>{const ch=tickAll();if(ch)save(false);walkTick();updTimer();render();if(sheetFn&&!sheetStatic)drawSheet();drawCafe();},1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!S.fresh)saveLocal();visitSeen(true);}else{tickAll();render();visitOpen();}});
+setInterval(visitSeen,15000);window.addEventListener('pageshow',e=>{if(e.persisted)visitTick();});
+setInterval(()=>{visitTick();const ch=tickAll();if(ch)save(false);walkTick();updTimer();render();if(sheetFn&&!sheetStatic)drawSheet();drawCafe();},1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!S.fresh)saveLocal();visitSeen(true);}else{visitTick();tickAll();render();}});
 window.addEventListener('pagehide',()=>visitSeen(true));
 
 /* ---------- Speicher und Sicherung ---------- */
@@ -40,4 +40,4 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtrl)$('#upd').classList.add('on');});
   navigator.serviceWorker.register('sw.js').then(reg=>{
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{});});}).catch(()=>{});}
-$('#upd').addEventListener('click',()=>{if(!S.fresh)saveLocal();location.reload();});
+$('#upd').addEventListener('click',()=>{if(!S.fresh)saveLocal();visitKeepAsk();location.reload();});
