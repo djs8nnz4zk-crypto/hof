@@ -51,7 +51,7 @@ function tileView(k,o,t){
   if(o.t==='path')return['path w-'+wegArt(o),''];
   if(o.t==='zu')return['zu',''];
   if(o.t==='mail')return['house',ic('post','big')];
-  if(o.t==='house')return['house',ic('haus','big')];
+  if(o.t==='house')return['house wohnhaus',ic('haus','big')];
   if(o.t==='barn')return['house',ic('scheune','big')];
   if(o.t==='cafe'){const n=cafeWaiting();return['house',ic('hofcafe','big')+(n?`<span class="badge">${n}</span>`:'')];}
   if(o.t==='board'){const n=S.orders.filter(x=>x.need&&can(x.need)).length;return['house'+(n?' ripe':''),ic('tafel','big')+(n?`<span class="badge">${n}</span>`:'')];}
