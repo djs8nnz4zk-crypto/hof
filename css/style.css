@@ -146,6 +146,8 @@ textarea{border:2px solid #ecd9a6;border-radius:10px;padding:6px;background:#fff
 .q span img{width:26px;height:26px}
 p{margin:0}
 .hint{font-size:14px;opacity:.85}
+.besuch{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#fff8e6;border:2px solid #ecd9a8;font-size:16px}
+.besuch img,.besuch .ic{width:34px;height:34px;flex:none}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 #buildBtn{position:absolute;right:12px;bottom:14px;width:72px;height:72px;border-radius:50%;background:var(--wood);border:4px solid var(--cream);box-shadow:0 4px 0 var(--wood-dk);color:#fff;font-weight:700;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:6}
 #buildBtn .ic{width:36px;height:36px}

@@ -182,7 +182,7 @@ function openHelp(){openSheet('So geht das Spiel',()=>`
   <p><b>Scheune:</b> dein Lager, unbegrenzt.</p>
   <p><b>Mehr Land:</b> kaufst du über die Plus-Knöpfe am Rand dazu, nach oben, unten oder rechts.</p>
   <p><b>Dorfleute:</b> laufen nur auf Wegen. Führt ein Weg vom linken Rand bis an den Hofladen, holen sie ihre Einkäufe dort ab.</p>
-  <p><b>Spielzeit:</b> Im Wohnhaus kannst du einstellen, wie lange du spielen möchtest. Oben läuft dann eine Uhr mit.</p>
+  <p><b>Spielzeit:</b> Beim Öffnen fragt das Spiel, wie lange du spielen möchtest, und sagt dir, zum wievielten Mal du es heute öffnest. Schließt du das Fenster, läuft keine Uhr. Im Wohnhaus kannst du die Spielzeit jederzeit einstellen. Oben läuft dann eine Uhr mit.</p>
   <p><b>Umstellen:</b> Etwas antippen und festhalten, dann an den neuen Platz ziehen. Grün heißt: passt. Auch Felder mit Pflanzen ziehen mit um.</p>
   <p><b>Kein Druck:</b> nichts verdirbt, nichts läuft ab.</p>
   <p><b>Sicherung:</b> Dein Hof liegt nur auf diesem Gerät. Im Wohnhaus kannst du ihn als Datei sichern und wieder laden.</p>
@@ -258,7 +258,7 @@ const ACT={
   unblock(){saveBlocked=false;loadProblem=null;$('#sheet').classList.remove('nox');closeSheet();save(true);render();if(S.fresh)openWelcome();},
   players(){openPlayers(false);},
   plchoose(){openPlayers(true);},
-  plpick(v){const id=+v;markPlayer(id);if(id===PID){if(loadProblem){openLoadProblem();return;}$('#sheet').classList.remove('nox');closeSheet();if(S.fresh)openWelcome();return;}
+  plpick(v){const id=+v;markPlayer(id);if(id===PID){if(loadProblem){openLoadProblem();return;}$('#sheet').classList.remove('nox');closeSheet();if(S.fresh)openWelcome();else askPlay();return;}
     if(!S.fresh)saveLocal();location.reload();},
   plnew(){openPlayerForm(0);},
   pledit(){openPlayerForm(PID);},

@@ -19,10 +19,12 @@ if(ASSETS.has('gatter')){document.documentElement.style.setProperty('--gatter','
 if(ASSETS.has('zettel')){document.documentElement.style.setProperty('--zettel','url("'+cssSrc('zettel')+'")');document.body.classList.add('haszettel');}
 if(ASSETS.has('kiste')){document.documentElement.style.setProperty('--kiste','url("'+cssSrc('kiste')+'")');document.body.classList.add('haskiste');}
 try{tickAll();buildMap();render();}catch(e){startBroken();tickAll();buildMap();render();}
-playLoad();updTimer();setRand(rand());
-if(loadProblem)openLoadProblem();else if(iosTab())openInstall();else if(mustChoose())openPlayers(true);else if(S.fresh)openWelcome();
+playLoad();updTimer();setRand(rand());playAsk=visitStart()&&!S.fresh;
+if(loadProblem)openLoadProblem();else if(iosTab())openInstall();else if(mustChoose())openPlayers(true);else if(S.fresh)openWelcome();else askPlay();
+setInterval(visitSeen,30000);
 setInterval(()=>{const ch=tickAll();if(ch)save(false);walkTick();updTimer();render();if(sheetFn&&!sheetStatic)drawSheet();drawCafe();},1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!S.fresh)saveLocal();}else{tickAll();render();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!S.fresh)saveLocal();visitSeen(true);}else{tickAll();render();if(visitStart()&&!S.fresh&&!loadProblem){playAsk=true;askPlay();}}});
+window.addEventListener('pagehide',()=>visitSeen(true));
 
 /* ---------- Speicher und Sicherung ---------- */
 /* Bittet den Browser, den Hof nicht bei Platzmangel zu löschen (iOS gewährt das für Home-Bildschirm-Apps) */
