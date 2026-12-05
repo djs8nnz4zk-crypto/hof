@@ -265,6 +265,19 @@ p{margin:0}
 .clist .row .btn{padding:6px 12px;flex:none}
 .clist .row .x{margin-left:6px;width:30px;height:30px;font-size:13px;background:#ecd9a6}
 .cfloat{z-index:16}
+.cfurn,.cwalk{position:absolute;inset:0}
+.cwalk{pointer-events:none;z-index:40}
+.cgeh{position:absolute;width:14%;aspect-ratio:1;transform:translate(-50%,-100%)}
+.cgeh .in{width:100%;height:100%;animation:wob .5s ease-in-out infinite}
+.cgeh .ic{width:100%;height:100%}
+.cgeh.l .in>.ic{transform:scaleX(-1)}
+.croom.edit .cf:not(.frei),.cpanel .cell[data-c="pick"]{touch-action:none}
+.cf.weg{opacity:.35}
+.cziel{position:absolute;width:9.4%;height:12.75%;border-radius:10px;outline:3px solid var(--ok);outline-offset:-2px;background:rgba(120,220,90,.35);pointer-events:none;z-index:30}
+.cziel.no{outline-color:#c9503c;background:rgba(220,80,60,.3)}
+.cghost{position:fixed;transform:translate(-50%,-70%);pointer-events:none;z-index:17;opacity:.9}
+.cghost .ic{width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){.cgeh .in{animation:none}}
 @media (orientation:landscape) and (max-height:600px){
   #cafe{display:none;grid-template:auto 1fr/1fr minmax(240px,34%)}
   #cafe.on{display:grid}
