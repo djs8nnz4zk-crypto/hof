@@ -24,7 +24,10 @@ const CROPS={
   kuerbis:{n:'Kürbisse',e:'🎃',lv:11,t:180,v:30,xp:6},
   kartoffel:{n:'Kartoffeln',e:'🥔',lv:15,t:220,v:35,xp:7},
   erdbeere:{n:'Erdbeeren',e:'🍓',lv:22,t:480,v:60,xp:10},
-  tomate:{n:'Tomaten',e:'🍅',lv:27,t:360,v:50,xp:9}
+  tomate:{n:'Tomaten',e:'🍅',lv:27,t:360,v:50,xp:9},
+  salat:{n:'Salat',e:'🥬',lv:21,t:120,v:24,xp:5},
+  flachs:{n:'Flachs',e:'🌾',lv:43,t:240,v:40,xp:8},
+  baumwolle:{n:'Baumwolle',e:'☁️',lv:45,t:300,v:45,xp:9}
 };
 const ANIMALS={
   huhn:{n:'Huhn',pl:'Hühner',pen:'Hühnergatter',e:'🐔',lv:2,feed:'hfutter',out:'ei',t:10,pc:30,ac:15,xp:1},
@@ -42,7 +45,13 @@ const TREES={
   kirsche:{n:'Kirschen',tn:'Kirschbaum',e:'🍒',lv:12,t:150,v:20,c:150,xp:4},
   birne:{n:'Birnen',tn:'Birnbaum',e:'🍐',lv:19,t:240,v:26,c:250,xp:5},
   pflaume:{n:'Pflaumen',tn:'Pflaumenbaum',e:'🟣',lv:24,t:300,v:30,c:350,xp:6},
-  kakao:{n:'Kakao',tn:'Kakaobaum',e:'🍫',lv:34,t:480,v:45,c:600,xp:8}
+  kakao:{n:'Kakao',tn:'Kakaobaum',e:'🍫',lv:34,t:480,v:45,c:600,xp:8},
+  /* Beerensträucher: wie Obstbäume, einmal pflanzen, tragen immer wieder */
+  brombeere:{n:'Brombeeren',tn:'Brombeerstrauch',e:'🫐',lv:18,t:120,v:22,c:200,xp:4},
+  himbeere:{n:'Himbeeren',tn:'Himbeerstrauch',e:'🍓',lv:26,t:180,v:30,c:400,xp:5},
+  johannisbeere:{n:'Johannisbeeren',tn:'Johannisbeerstrauch',e:'🍒',lv:38,t:240,v:38,c:700,xp:6},
+  /* Bienenstock: steht wie ein Obstbaum, liefert Honig ohne Futter; im Baumenü unter Tiere (cat) */
+  honig:{n:'Honig',tn:'Bienenstock',e:'🍯',lv:30,t:240,v:32,c:500,xp:5,cat:'tiere'}
 };
 const BUYERS=['Bäuerin Marta','Opa Willi','Lehrerin Jule','Bäcker Tom','Nachbarin Rosa','Wanderer Finn','Imkerin Lotte','Koch Emil','Postbote Karl',
   'Försterin Ida','Schüler Max','Oma Hilde','Radler Jonas','Malerin Greta','Tierärztin Nora','Handwerker Paul','Studentin Mia','Spaziergänger Otto'];
@@ -123,7 +132,21 @@ const REC={
   speckburger:{n:'Speckburger',e:'🍔',m:'grill',lv:28,in:{broetchen:1,speck:1,tomate:1},t:60},
   kaeseburger:{n:'Käseburger',e:'🍔',m:'grill',lv:34,in:{broetchen:1,speck:1,kaese:1},t:60},
   sojaburger:{n:'Sojaburger',e:'🍔',m:'grill',lv:42,in:{broetchen:1,soja:2,tomate:1},t:60},
-  hofburger:{n:'Hofburger',e:'🍔',m:'grill',lv:48,in:{broetchen:1,speck:1,kaese:1,ei:1},t:90}
+  hofburger:{n:'Hofburger',e:'🍔',m:'grill',lv:48,in:{broetchen:1,speck:1,kaese:1,ei:1},t:90},
+  /* Schritt 7.2: Salatteller und Obstsalat (Einkochküche = Hofküche) */
+  salatteller:{n:'Salatteller',e:'🥗',m:'einkochen',lv:30,in:{salat:2,tomate:1,karotte:1},t:30},
+  obstsalat:{n:'Obstsalat',e:'🥣',m:'einkochen',lv:38,in:{apfel:1,birne:1,himbeere:1,johannisbeere:1},t:30},
+  /* Schritt 7.3: Karamell (Zuckermühle) */
+  karamell:{n:'Karamell',e:'🟫',m:'zuckermuehle',lv:24,in:{zucker:2,butter:1},t:45},
+  honigkaramell:{n:'Honigkaramell',e:'🍯',m:'zuckermuehle',lv:31,in:{karamell:1,honig:1},t:60},
+  bonbons:{n:'Karamellbonbons',e:'🍬',m:'zuckermuehle',lv:41,in:{karamell:2,zucker:1},t:90},
+  /* Schritt 7.4: Stoffe und Kleidung (Webstuhl) */
+  leinen:{n:'Leinen',e:'🧻',m:'webstuhl',lv:43,in:{flachs:3},t:120},
+  leinenhose:{n:'Leinenhose',e:'👖',m:'webstuhl',lv:44,in:{leinen:2},t:180},
+  leinenkleid:{n:'Leinenkleid',e:'👗',m:'webstuhl',lv:45,in:{leinen:3},t:240},
+  bwstoff:{n:'Baumwollstoff',e:'🧻',m:'webstuhl',lv:46,in:{baumwolle:3},t:120},
+  tshirt:{n:'T-Shirt',e:'👕',m:'webstuhl',lv:47,in:{bwstoff:2},t:180},
+  bluse:{n:'Baumwollbluse',e:'👚',m:'webstuhl',lv:47,in:{bwstoff:3},t:240}
 };
 /* Gemeinsames Verzeichnis aller Waren mit Name, Platzhalter und Wert */
 const ITEM={};

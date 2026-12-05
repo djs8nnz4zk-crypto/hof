@@ -20,7 +20,7 @@ function openBuild(){openSheet('Bauen',()=>{
     h+=row('weg','Weg','Zum Gestalten, zum Beispiel zum Hofladen',PATHC,1,'path');
     h+='<p class="hint">Mehr Land kaufst du über die Plus-Knöpfe am Rand des Hofs.</p>';}
   if(buildCat==='tiere')for(const k in ANIMALS){const a=ANIMALS[k];h+=row(k,a.pen,'Gatter mit 2 Tieren, Platz für '+MAXANI+'. Liefert '+ITEM[a.out].n,a.pc,a.lv,'pen:'+k,'a_'+k);}
-  if(buildCat==='baeume')for(const k in TREES){const T=TREES[k];h+=row(k+'_bf',T.tn,'Trägt alle '+dur(T.t)+' 3 '+T.n+', immer wieder',T.c,T.lv,'tree:'+k,'t_'+k);}
+  if(buildCat==='baeume'||buildCat==='tiere')for(const k of Object.keys(TREES).sort((x,y)=>TREES[x].lv-TREES[y].lv)){const T=TREES[k];if((T.cat==='tiere')!==(buildCat==='tiere'))continue;h+=row(k+'_bf',T.tn,'Trägt alle '+dur(T.t)+' 3 '+T.n+', immer wieder',T.c,T.lv,'tree:'+k,'t_'+k);}
   if(buildCat==='gebaeude'){h+=row('m_laden',SHOP.n,'Regal füllen, das Dorf kauft ein',SHOP.c,SHOP.lv,'shop','laden');
     for(const k of Object.keys(MACH).sort((x,y)=>MACH[x].lv-MACH[y].lv)){const m=MACH[k];const rs=Object.keys(REC).filter(r=>REC[r].m===k).sort((x,y)=>REC[x].lv-REC[y].lv).map(r=>REC[r].n).slice(0,3).join(', ');h+=row('m_'+k,m.n,rs,m.c,m.lv,'m:'+k,'m_'+k);}}
   if(buildCat!=='land')h+='<p class="hint">Gatter und Gebäude brauchen 2×2 freie Felder. Umstellen geht später jederzeit.</p>';
@@ -64,7 +64,7 @@ function storeGroups(){const g=[['Feldfrüchte',[]],['Tierprodukte',[]],['Obst',
   const put=(n,id,lv,key)=>{if(unlocked(lv,key)||have(id)>0)g[n][1].push(id);};
   for(const k in CROPS)put(0,k,CROPS[k].lv,k);
   for(const a in ANIMALS)put(1,ANIMALS[a].out,ANIMALS[a].lv,'a_'+a);
-  for(const k in TREES)put(2,k,TREES[k].lv,'t_'+k);
+  for(const k in TREES)put(TREES[k].cat==='tiere'?1:2,k,TREES[k].lv,'t_'+k);
   for(const k in REC)put(REC[k].feed?3:4,k,REC[k].lv,'r_'+k);
   return g.filter(x=>x[1].length);}
 function openStore(){openSheet('Scheune',()=>
@@ -72,7 +72,7 @@ function openStore(){openSheet('Scheune',()=>
   '<p class="hint">Die Scheune ist unbegrenzt. Überschüsse verkaufst du im Hofladen.</p><div class="acts"><button class="btn sec" data-a="move">Scheune umstellen</button></div>');}
 function openTree(){openSheet(TREES[S.tiles[cur].kind].tn,()=>{const o=S.tiles[cur],T=TREES[o.kind],t=now(),r=treeReady(o,t);
   return`<div class="row">${ic(o.kind)}<div class="tx"><b>3 ${T.n} alle ${dur(T.t)}</b><small>${r?r*3+' Stück sind reif':'Nächste Ernte in '+fmt(o.start+T.t*MIN-t)}</small></div></div>
-  <p class="hint">Der Baum trägt immer wieder und sammelt bis zu 3 Ernten, wenn du länger weg bist.</p><div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>`;});}
+  <p class="hint">${T.cat==='tiere'?'Die Bienen brauchen kein Futter und sammeln':'Es trägt immer wieder und sammelt'} bis zu 3 Ernten, wenn du länger weg bist.</p><div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>`;});}
 let shopPick=null,shopSel=null;
 function openShop(){shopPick=null;shopSel=null;openSheet(SHOP.n,()=>{const o=S.tiles[cur],t=now();
   let h='<p class="hint">Tippe eine Kiste an, um sie zu füllen. In jede passen bis zu '+SHOP.per+' Stück. Leute aus dem Dorf kaufen kistenweise zum vollen Warenwert, auch wenn du weg bist.</p><div class="grid">';
@@ -169,7 +169,7 @@ function openHelp(){openSheet('So geht das Spiel',()=>`
   <p><b>Tiere:</b> leben im Gatter. Füttern, warten, einsammeln. Futter kommt aus der Futtermühle. Weitere Tiere kaufst du, indem du das Gatter antippst, bis zu 6 pro Gatter.</p>
   <p><b>Gebäude:</b> Zutaten einreihen, fertige Ware einsammeln.</p>
   <p><b>Ausbauen:</b> Gebäude und Gatter haben drei Stufen. Jede Stufe kostet Münzen, sieht anders aus und arbeitet schneller. Den Knopf findest du unten im Fenster.</p>
-  <p><b>Bäume:</b> einmal pflanzen, immer wieder ernten.</p>
+  <p><b>Bäume und Beerensträucher:</b> einmal pflanzen, immer wieder ernten.</p>
   <p><b>Land:</b> Hindernisse antippen und wegräumen: sofort gegen Münzen oder kostenlos mit Zeit.</p>
   <p><b>Scheune:</b> dein Lager, unbegrenzt.</p>
   <p><b>Mehr Land:</b> kaufst du über die Plus-Knöpfe am Rand dazu, nach oben, unten oder rechts.</p>
