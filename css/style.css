@@ -80,6 +80,11 @@ textarea{border:2px solid #ecd9a6;border-radius:10px;padding:6px;background:#fff
 .tile.path{background:#e2c489;border-radius:3px;box-shadow:0 0 0 2px #e2c489}
 .haszettel .note{background:var(--zettel) center/100% 100% no-repeat;box-shadow:none;border-radius:0;padding:24px 10px 14px;min-height:124px}
 .haszettel .note::before{display:none}
+.haszettel .note{isolation:isolate}
+/* Alles da: der Zettel selbst wird grün getönt (nur wo Papier ist), nicht das Rechteck dahinter */
+.haszettel .note.ok{background:var(--zettel) center/100% 100% no-repeat}
+.haszettel .note.ok::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgba(118,196,72,.42);
+  -webkit-mask:var(--zettel) center/100% 100% no-repeat;mask:var(--zettel) center/100% 100% no-repeat}
 .haszettel .note.ok b{background:var(--ok);color:#fff;border-radius:6px;padding:0 6px}
 .haszettel .note.wait{opacity:.5}
 .tile.sel{z-index:3}

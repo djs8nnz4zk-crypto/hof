@@ -54,9 +54,11 @@ function askPlay(){if(!playAsk)return;if(sheetFn&&$('#sheetBody .besuch')){playA
   if(playEnd||$('#timeup')||sheetFn||$('#sheet').classList.contains('nox'))return;playAsk=false;openPlay(true);}
 /* Großes Hinweisfeld über allem, ohne Knopf */
 function showTimeUp(end){let el=$('#timeup');if(!el){el=document.createElement('div');el.id='timeup';document.body.appendChild(el);}
-  closeSheet();visitSeen(true);const t=()=>{const rest=end+PLAY_PAUSE-now();
-    el.innerHTML=`<div class="box">${ic('uhr')}<h2>Die Spielzeit ist um</h2><p>Schluss für jetzt. Dein Hof arbeitet weiter, bis du wiederkommst, und es verdirbt nichts.</p>`+
-      `<p class="hint">Noch ${Math.max(1,Math.ceil(rest/1000))} Sekunden Pause.</p></div>`;
+  closeSheet();visitSeen(true);
+  /* Einmal aufbauen, danach nur die Sekunden ändern: ein neu gesetztes Bild lädt sonst jede Sekunde neu und blinkt */
+  el.innerHTML=`<div class="box">${ic('uhr')}<h2>Die Spielzeit ist um</h2><p>Schluss für jetzt. Dein Hof arbeitet weiter, bis du wiederkommst, und es verdirbt nichts.</p>`+
+    `<p class="hint">Noch <span class="rest"></span> Sekunden Pause.</p></div>`;
+  const sec=el.querySelector('.rest'),t=()=>{const rest=end+PLAY_PAUSE-now();sec.textContent=Math.max(1,Math.ceil(rest/1000));
     if(rest>0)setTimeout(t,1000);else timeUpEnd();};t();}
 /* Nach der Minute Pause geht es ganz normal weiter: Hinweis weg, neue Runde mit der Frage nach der Spielzeit.
    Wurde dieses Öffnen schon gezählt (Start während der Pause), wird nur noch gefragt. */
