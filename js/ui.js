@@ -4,7 +4,7 @@
 /* ---------- Bottom-Sheets ---------- */
 let sheetFn=null,sheetStatic=false,sheetModal=false;
 function openSheet(title,fn,stat,modal){sheetFn=fn;sheetStatic=!!stat;sheetModal=!!modal;$('#sheetBody')._h=null;$('#sheetTitle').textContent=title;$('#sheetBody').scrollTop=0;drawSheet();$('#ov').classList.add('on');}
-function drawSheet(){if(!sheetFn)return;const b=$('#sheetBody'),h=sheetFn();if(b._h===h)return;b._h=h;const st=b.scrollTop;b.innerHTML=h;b.scrollTop=st;}
+function drawSheet(){if(!sheetFn)return;const b=$('#sheetBody'),h=sheetFn();if(b._h===h)return;const neu=b._h==null;b._h=h;const st=b.scrollTop;if(neu)b.innerHTML=h;else morph(b,h);b.scrollTop=st;}
 function closeSheet(){if($('#sheet').classList.contains('nox'))return;sheetFn=null;$('#ov').classList.remove('on');}
 $('#sheetX').addEventListener('click',closeSheet);
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&!sheetModal)closeSheet();});

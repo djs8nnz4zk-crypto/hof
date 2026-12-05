@@ -51,7 +51,7 @@ function render(){
   ensureLand();const t=now(),oc=occMap();for(const k in tileEl){const el=tileEl[k],o=S.tiles[k];
     if(oc[k]&&oc[k]!==k){if(el._sig!=='hid'){el._sig='hid';el.style.display='none';}continue;}
     const d=o?DIM(o):[1,1];let[cls,h]=tileView(k,o,t);if(d[0]>1)cls+=' s2';if(k===moveSrc||k===obsSel)cls+=' sel';const sig=cls+'|'+h;
-    if(el._sig!==sig){el._sig=sig;el.style.display='';el.style.gridColumn=(el._x+1)+' / span '+d[0];el.style.gridRow=(el._y-S.b.y0+1)+' / span '+d[1];el.className='tile '+cls;el.innerHTML=h;}}
+    if(el._sig!==sig){el._sig=sig;el.style.display='';el.style.gridColumn=(el._x+1)+' / span '+d[0];el.style.gridRow=(el._y-S.b.y0+1)+' / span '+d[1];el.className='tile '+cls;morph(el,h);}}
   $('#lv').textContent=S.level;$('#coins').textContent=S.coins;
   $('#xpTxt').textContent='Noch '+(xpNeed(S.level)-S.xp)+' Erfahrung bis Level '+(S.level+1);
   $('#xpBar').style.width=Math.min(100,100*S.xp/xpNeed(S.level))+'%';

@@ -36,6 +36,9 @@ function visitSeen(force){if(document.hidden&&force!==true)return;const v=visitG
 function visitStart(){const t=now(),v=visitGet(),d=dayKey(new Date(t));
   if(Number.isFinite(v.last)&&t>=v.last&&t-v.last<VISIT_GAP){visitSeen();return false;}
   v.n=(v.d===d&&Number.isFinite(v.n)&&v.n>0?Math.floor(v.n):0)+1;v.d=d;v.last=t;visitPut(v);visitN=v.n;return true;}
+/* Prüft, ob das Spiel gerade neu geöffnet wurde, und fragt dann. Läuft beim Start, beim Zurückkommen und alle 15 Sekunden:
+   Was nach einer Pause zuerst läuft, merkt die Lücke (am iPhone kommen Zeitgeber manchmal vor dem Sichtbar-Ereignis). */
+function visitOpen(){if(document.hidden||!S||$('#timeup'))return;if(visitStart()&&!S.fresh&&!loadProblem){playAsk=true;askPlay();}}
 function askPlay(){if(!playAsk)return;if(playEnd||$('#timeup')||$('#sheet').classList.contains('nox'))return;playAsk=false;openPlay(true);}
 /* Großes Hinweisfeld über allem, ohne Knopf */
 function showTimeUp(end){let el=$('#timeup');if(!el){el=document.createElement('div');el.id='timeup';document.body.appendChild(el);}

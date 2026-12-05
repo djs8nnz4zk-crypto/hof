@@ -7,6 +7,17 @@ const now=()=>Date.now();
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 function ic(id,cls){return ASSETS.has(id)?`<img class="ic ${cls||''}" src="${src(id)}" alt="">`:`<span class="ic em ${cls||''}">${EM[id]||'❔'}</span>`;}
 function fmt(ms){if(ms<=0)return'fertig';const s=Math.ceil(ms/1000);if(s<60)return s+' s';const m=Math.ceil(s/60);if(m<60)return m+' min';const h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+String(r).padStart(2,'0'):'');}
+/* Neu zeichnen ohne Flackern: nur geänderte Texte und Attribute anfassen, Bilder und Animationen bleiben stehen.
+   Nur wo sich der Aufbau ändert (andere Elemente, anderes Bild), wird das Stück ersetzt. */
+function morph(el,html){const t=document.createElement('template');t.innerHTML=html;patchKids(el,t.content);}
+function patchKids(a,b){const an=[...a.childNodes],bn=[...b.childNodes];
+  bn.forEach((y,i)=>{const x=an[i];if(!x){a.appendChild(y);return;}
+    if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||x.nodeType!==1&&x.nodeType!==3||x.nodeName==='IMG'&&x.getAttribute('src')!==y.getAttribute('src')){a.replaceChild(y,x);return;}
+    if(x.nodeType===3){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;return;}
+    for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+    for(const at of y.attributes)if(x.getAttribute(at.name)!==at.value)x.setAttribute(at.name,at.value);
+    patchKids(x,y);});
+  for(let i=an.length-1;i>=bn.length;i--)a.removeChild(an[i]);}
 function dur(min){const s=Math.round(min*60);if(s<60)return s+' s';if(s<3600){const m=Math.floor(s/60),r=s%60;return m+' min'+(r?' '+r+' s':'');}const h=Math.floor(s/3600),r=Math.round(s%3600/60);return h+' h'+(r?' '+r+' min':'');}
 const xpNeed=l=>Math.round(XP_F*Math.pow(l,XP_E));
 const rowsFor=l=>Math.min(22,10+Math.floor((l-1)/2));

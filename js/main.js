@@ -21,9 +21,9 @@ if(ASSETS.has('kiste')){document.documentElement.style.setProperty('--kiste','ur
 try{tickAll();buildMap();render();}catch(e){startBroken();tickAll();buildMap();render();}
 playLoad();updTimer();setRand(rand());playAsk=visitStart()&&!S.fresh;
 if(loadProblem)openLoadProblem();else if(iosTab())openInstall();else if(mustChoose())openPlayers(true);else if(S.fresh)openWelcome();else askPlay();
-setInterval(visitSeen,30000);
+setInterval(visitOpen,15000);window.addEventListener('pageshow',e=>{if(e.persisted)visitOpen();});
 setInterval(()=>{const ch=tickAll();if(ch)save(false);walkTick();updTimer();render();if(sheetFn&&!sheetStatic)drawSheet();drawCafe();},1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!S.fresh)saveLocal();visitSeen(true);}else{tickAll();render();if(visitStart()&&!S.fresh&&!loadProblem){playAsk=true;askPlay();}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!S.fresh)saveLocal();visitSeen(true);}else{tickAll();render();visitOpen();}});
 window.addEventListener('pagehide',()=>visitSeen(true));
 
 /* ---------- Speicher und Sicherung ---------- */
