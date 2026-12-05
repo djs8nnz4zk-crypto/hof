@@ -215,7 +215,8 @@ p{margin:0}
 .edge.up{left:4px;right:var(--edge);top:6px;height:calc(var(--edge) - 12px)}
 .edge.down{left:4px;right:var(--edge);bottom:6px;height:calc(var(--edge) - 12px)}
 .edge.right{right:6px;top:var(--edge);bottom:var(--edge);width:calc(var(--edge) - 12px)}
-.edge span{width:56px;height:56px;border-radius:50%;background:var(--cream);color:var(--wood-dk);font-size:40px;font-weight:800;line-height:56px;box-shadow:0 3px 0 var(--wood-dk)}
+/* Plus zum Erweitern: dezent im Ton der gestrichelten Linie, ohne Grund und Schatten */
+.edge span{width:56px;height:56px;color:rgba(255,255,255,.45);font-size:46px;font-weight:700;line-height:56px}
 
 /* Umstellen durch Ziehen */
 #map{-webkit-touch-callout:none}
