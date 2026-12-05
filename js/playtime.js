@@ -4,8 +4,8 @@
 /* ---------- Spielzeit: das Spiel schaut für dich auf die Uhr ---------- */
 let playEnd=0,playLen=0,playWarned=false;
 /* Die Uhr übersteht Neuladen: Ende und Länge liegen im Gerätespeicher (für alle Spieler gleich).
-   Ist die Zeit um, bleibt der Hinweis eine Minute lang stehen, auch nach Neuladen; weiter geht es danach
-   nur, wenn das Spiel neu geladen bzw. neu geöffnet wird. */
+   Ist die Zeit um, bleibt der Hinweis eine Minute lang stehen, auch nach Neuladen; danach geht es von selbst weiter
+   (timeUpEnd), mit der Frage nach der Spielzeit. */
 const PLAY_KEY=SAVE_BASE+'-spielzeit',PLAY_PAUSE=MIN;
 function playStore(){try{if(playEnd)localStorage.setItem(PLAY_KEY,JSON.stringify({end:playEnd,len:playLen}));}catch(e){}}
 function playLoad(){let p=null;try{p=JSON.parse(localStorage.getItem(PLAY_KEY));}catch(e){}
@@ -56,5 +56,9 @@ function askPlay(){if(!playAsk)return;if(sheetFn&&$('#sheetBody .besuch')){playA
 function showTimeUp(end){let el=$('#timeup');if(!el){el=document.createElement('div');el.id='timeup';document.body.appendChild(el);}
   closeSheet();visitSeen(true);const t=()=>{const rest=end+PLAY_PAUSE-now();
     el.innerHTML=`<div class="box">${ic('uhr')}<h2>Die Spielzeit ist um</h2><p>Schluss für jetzt. Dein Hof arbeitet weiter, bis du wiederkommst, und es verdirbt nichts.</p>`+
-      (rest>0?`<p class="hint">Noch ${Math.ceil(rest/1000)} Sekunden Pause.</p>`:'<p class="hint">Zum Weiterspielen das Spiel neu öffnen.</p>')+'</div>';
-    if(rest>0)setTimeout(t,1000);};t();}
+      `<p class="hint">Noch ${Math.max(1,Math.ceil(rest/1000))} Sekunden Pause.</p></div>`;
+    if(rest>0)setTimeout(t,1000);else timeUpEnd();};t();}
+/* Nach der Minute Pause geht es ganz normal weiter: Hinweis weg, neue Runde mit der Frage nach der Spielzeit.
+   Wurde dieses Öffnen schon gezählt (Start während der Pause), wird nur noch gefragt. */
+function timeUpEnd(){const el=$('#timeup');if(el)el.remove();try{localStorage.removeItem(PLAY_KEY);}catch(e){}
+  visitAlive=now();if(!playAsk)visitCount();visitSeen();playAsk=!S.fresh&&!loadProblem;askPlay();}
