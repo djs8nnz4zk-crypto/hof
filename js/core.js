@@ -7,7 +7,7 @@ const now=()=>Date.now();
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 function ic(id,cls){return ASSETS.has(id)?`<img class="ic ${cls||''}" src="${src(id)}" alt="">`:`<span class="ic em ${cls||''}">${EM[id]||'❔'}</span>`;}
 function fmt(ms){if(ms<=0)return'fertig';const s=Math.ceil(ms/1000);if(s<60)return s+' s';const m=Math.ceil(s/60);if(m<60)return m+' min';const h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+String(r).padStart(2,'0'):'');}
-function dur(min){if(min<60)return min+' min';const h=Math.floor(min/60),r=min%60;return h+' h'+(r?' '+r+' min':'');}
+function dur(min){const s=Math.round(min*60);if(s<60)return s+' s';if(s<3600){const m=Math.floor(s/60),r=s%60;return m+' min'+(r?' '+r+' s':'');}const h=Math.floor(s/3600),r=Math.round(s%3600/60);return h+' h'+(r?' '+r+' min':'');}
 const xpNeed=l=>Math.round(XP_F*Math.pow(l,XP_E));
 const rowsFor=l=>Math.min(22,10+Math.floor((l-1)/2));
 const have=id=>S.items[id]||0;
@@ -101,7 +101,7 @@ function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.l
      (Einmal umbenannt: OLD_SAVE wird gelesen, solange unter SAVE noch nichts liegt, und bleibt als Kopie liegen.)
    - Ändert sich das Format, SAVE_V erhöhen und in MIGR einen Schritt von der alten Fassung eintragen.
    - IDs in data.js (Pflanzen, Waren, Gebäude …) nie umbenennen oder löschen, ohne einen MIGR-Schritt. */
-const SAVE_V=5;
+const SAVE_V=6;
 /* Frühere Freischalt-Level, nur für die Migration: OLD_LV bis November 2026 (MIGR 2 → 3),
    LV3 = Levelplan vom 04.12.2026, bevor die ersten Level gestreckt wurden (MIGR 3 → 4) */
 const LV3='laden:1 weizen:1 mais:1 karotte:2 soja:3 zuckerrohr:6 kuerbis:10 kartoffel:15 erdbeere:22 tomate:27 a_huhn:1 a_kuh:3 a_schwein:8 a_schaf:19 a_ziege:32 t_apfel:4 t_kirsche:10 t_birne:19 t_pflaume:24 t_kakao:34 m_muehle:1 m_baeckerei:2 m_molkerei:4 m_zuckermuehle:7 m_popcorn:11 m_grill:13 m_kuchenofen:20 m_webstuhl:25 m_saftpresse:32 m_einkochen:9 m_schoko:39 r_hfutter:1 r_kfutter:3 r_sfutter:8 r_schfutter:19 r_zfutter:32 r_brot:2 r_maisbrot:5 r_sahne:4 r_butter:6 r_kaese:8 r_zkaese:35 r_zucker:7 r_sirup:13 r_keks:14 r_popcorn:11 r_bpopcorn:16 r_spiegelei:13 r_ofenkartoffel:16 r_kkuchen:20 r_kukuchen:22 r_schal:25 r_pullover:28 r_ksaft:32 r_tsaft:33 r_esaft:36 r_marmelade:23 r_muffin:9 r_apfelkuchen:12 r_kirschkuchen:17 r_schokomuffin:36 r_schokokuchen:40 r_apfelmus:9 r_kuerbissuppe:12 r_kirschmarmelade:14 r_kartoffeleintopf:18 r_birnenglas:20 r_pflaumenmus:26 r_schokomilch:37 r_schokolade:39 r_pralinen:40 r_bohneneintopf:29';
@@ -116,7 +116,13 @@ const MIGR={
   3:s=>keepFree(s,LV3),
   /* Neue Höfe starteten bis Fassung 4 versehentlich mit v:1 und liefen so durch 2 und 3: Wer nach dem Strecken
      der ersten Level (05.12.2026, 06:25) neu angefangen hat, bekam Hühner, Futtermühle und Hofladen geschenkt. */
-  4:s=>{if(s.st&&+s.st.seit>=1796448308000)delete s.frei;}
+  4:s=>{if(s.st&&+s.st.seit>=1796448308000)delete s.frei;},
+  /* 5 → 6: Zeitbänder. Bäume rechnen ab dem Pflanzzeitpunkt; damit reife Ernten nicht verschwinden, wird der
+     Startpunkt so verschoben, dass Reifes und Fortschritt gleich bleiben. Felder, Tiere und Maschinen haben Endzeiten. */
+  5:s=>{const alt={apfel:90,kirsche:150,brombeere:120},t=now();for(const k in s.tiles){const o=s.tiles[k];
+    if(!o||o.t!=='tree'||!alt[o.kind]||!TREES[o.kind]||!Number.isFinite(o.start)||o.start>t)continue;
+    const a=alt[o.kind],n=TREES[o.kind].t,e=t-o.start,r=Math.min(3,Math.floor(e/(a*MIN)));
+    o.start=r>=3?t-3*n*MIN:t-(r+(e-r*a*MIN)/(a*MIN))*n*MIN;}}
 };
 function keepFree(s,table){const L=Number(s.level)||1,f=s.frei&&typeof s.frei==='object'&&!Array.isArray(s.frei)?s.frei:{};
   for(const x of table.split(' ')){const[k,v]=x.split(':');if(+v<=L&&!unlocked(newLv(k),k,{level:L}))f[k]=1;}
@@ -190,8 +196,10 @@ const stage=o=>o.st===2||o.st===3?o.st:1;
 const upgKey=o=>o.t==='pen'?'a_'+o.animal:'m_'+o.kind;
 const stageImg=(base,o)=>{const s=stage(o),id=base+'_'+s;return s>1&&ASSETS.has(id)?id:base;};
 function nextStage(o){const u=UPG[upgKey(o)],s=stage(o);if(!u||s>=3)return null;const lv=u[s-1];return{s:s+1,lv,c:lv*UPG_PRICE[s+1]};}
-/* Dauer in Minuten mit Ausbaustufe, ganze Minuten, mindestens 1 */
-const prodMin=(o,m)=>Math.max(1,Math.round(m*UPG_SPEED[stage(o)]));
+/* Dauer in Minuten mit Ausbaustufe, auf Sekunden gerundet, mindestens 10 Sekunden.
+   Lange Sachen (ab 3 Stunden) werden durch Ausbau nie kürzer als 3 Stunden: sonst landen sie in der Mitte (Zeitbänder). */
+const LANG_MIN=180;
+const prodMin=(o,m)=>{const r=Math.max(1/6,Math.round(m*UPG_SPEED[stage(o)]*60)/60);return m>=LANG_MIN?Math.max(LANG_MIN,r):r;};
 function tickPen(o,t){const d=prodMin(o,ANIMALS[o.animal].t)*MIN;let ch=false;while(o.fed.length&&t>=o.end){o.ready+=o.fed.shift();o.end+=d;ch=true;}return ch;}
 function tickMach(o,t){let ch=false;while(o.queue.length&&t>=o.end){const r=o.queue.shift();o.done[r]=(o.done[r]||0)+REC[r].q;if(o.queue.length)o.end+=prodMin(o,REC[o.queue[0]].t)*MIN;ch=true;}return ch;}
 function orderable(){/* nur Freigeschaltetes, Waren aus Gebäuden nur, wenn das Gebäude steht */

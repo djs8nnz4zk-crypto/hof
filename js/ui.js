@@ -50,7 +50,7 @@ function openMach(){const o0=S.tiles[cur];openSheet(MACH[o0.kind].n,()=>{const o
   return h+`<div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>`+upgRow(o);});}
 /* Ausbau: eine ruhige Zeile unten im Fenster von Gebäude oder Gatter */
 function upgRow(o){if(!UPG[upgKey(o)])return'';const s=stage(o),n=nextStage(o),pc=x=>Math.round((1-UPG_SPEED[x])*100)+' %';
-  if(!n)return`<p class="hint">Ausbaustufe 3 von 3: Hier geht alles ${pc(3)} schneller.</p>`;
+  if(!n)return`<p class="hint">Ausbaustufe 3 von 3: Hier geht alles ${pc(3)} schneller, Langes dauert aber mindestens 3 Stunden.</p>`;
   const lock=S.level<n.lv,img=o.t==='pen'?'gatter_'+o.animal+'_'+n.s:'m_'+o.kind+'_'+n.s;
   return`<div class="row" ${lock?'style="opacity:.55"':''}>${ic(img)}<div class="tx"><b>Ausbaustufe ${s} von 3</b><small>${lock?'Stufe '+n.s+' ab Level '+n.lv:'Stufe '+n.s+': alles '+pc(n.s)+' schneller · '+n.c+' Münzen'}</small></div>${lock?'':`<button class="btn ${S.coins<n.c?'off':''}" data-a="upg">Ausbauen</button>`}</div>`;}
 let ordSel=null;
@@ -176,12 +176,13 @@ function openHelp(){openSheet('So geht das Spiel',()=>`
   <p><b>Tiere:</b> leben im Gatter. Füttern, warten, einsammeln. Futter kommt aus der Futtermühle. Weitere Tiere kaufst du, indem du das Gatter antippst, bis zu 6 pro Gatter.</p>
   <p><b>Gebäude:</b> Zutaten einreihen, fertige Ware einsammeln.</p>
   <p><b>Hofcafé:</b> Gäste setzen sich an die Tische und wünschen sich etwas. Am Tresen unten servierst du es. Unter „Einrichten“ stellst du Tische und Stühle aus der Schreinerei auf; ein Stuhl direkt neben einem Tisch ist ein Sitzplatz.</p>
-  <p><b>Ausbauen:</b> Gebäude und Gatter haben drei Stufen. Jede Stufe kostet Münzen, sieht anders aus und arbeitet schneller. Den Knopf findest du unten im Fenster.</p>
+  <p><b>Ausbauen:</b> Gebäude und Gatter haben drei Stufen. Jede Stufe kostet Münzen, sieht anders aus und arbeitet schneller. Was Stunden dauert, braucht aber immer mindestens 3 Stunden. Den Knopf findest du unten im Fenster.</p>
   <p><b>Bäume und Beerensträucher:</b> einmal pflanzen, immer wieder ernten. <b>Waldbäume</b> wachsen einmal heran und werden gefällt; die Stämme gehen ins Sägewerk.</p>
   <p><b>Land:</b> Hindernisse antippen und wegräumen: sofort gegen Münzen oder kostenlos mit Zeit.</p>
   <p><b>Scheune:</b> dein Lager, unbegrenzt.</p>
   <p><b>Mehr Land:</b> kaufst du über die Plus-Knöpfe am Rand dazu, nach oben, unten oder rechts.</p>
   <p><b>Dorfleute:</b> laufen nur auf Wegen. Führt ein Weg vom linken Rand bis an den Hofladen, holen sie ihre Einkäufe dort ab.</p>
+  <p><b>Kurz und lang:</b> Manches ist in Sekunden oder wenigen Minuten fertig, damit du in einer kurzen Runde etwas schaffst. Alles andere braucht Stunden und arbeitet, während du weg bist. Am Ende einer Runde lohnt es sich, Felder und Maschinen mit langen Sachen zu füllen.</p>
   <p><b>Spielzeit:</b> Beim Öffnen fragt das Spiel, wie lange du spielen möchtest, und sagt dir, zum wievielten Mal du es heute öffnest. Schließt du das Fenster, läuft keine Uhr. Im Wohnhaus kannst du die Spielzeit jederzeit einstellen. Oben läuft dann eine Uhr mit.</p>
   <p><b>Umstellen:</b> Etwas antippen und festhalten, dann an den neuen Platz ziehen. Grün heißt: passt. Auch Felder mit Pflanzen ziehen mit um.</p>
   <p><b>Kein Druck:</b> nichts verdirbt, nichts läuft ab.</p>
