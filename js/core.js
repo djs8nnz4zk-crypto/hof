@@ -39,11 +39,11 @@ function dayAdd(i,n){if(!S.st)S.st={seit:now()};const t=S.st.tag&&typeof S.st.ta
   if(!Array.isArray(t[k])){t[k]=[0,0];const ks=Object.keys(t).sort();while(ks.length>60)delete t[ks.shift()];}t[k][i]=(+t[k][i]||0)+(+n||0);}
 /* Ist etwas freigeschaltet? Level erreicht oder aus der Zeit vor dem Levelplan schon frei (S.frei).
    Schlüssel: Pflanze = id, Tiere a_, Bäume t_, Gebäude m_, Rezepte r_ */
-function newLv(k){if(k==='laden')return SHOP.lv;const[p,id]=k.includes('_')?[k.slice(0,2),k.slice(2)]:['',k];
+function newLv(k){if(k==='laden')return SHOP.lv;if(k==='cafe')return CAFE.lv;const[p,id]=k.includes('_')?[k.slice(0,2),k.slice(2)]:['',k];
   const o=p==='a_'?ANIMALS[id]:p==='t_'?TREES[id]:p==='w_'?WOOD[id]:p==='m_'?MACH[id]:p==='r_'?REC[id]:CROPS[id];return o?o.lv:999;}
 const unlocked=(lv,k,s=S)=>lv<=s.level||!!(s.frei&&s.frei[k]);
 /* Größen in Feldern: Scheune 3×2, Gebäude, Ställe, Hofladen, Wohnhaus und Auftragstafel 2×2, alles andere 1×1 */
-const DIM=o=>o.t==='barn'?[3,2]:(o.t==='m'||o.t==='pen'||o.t==='shop'||o.t==='house'||(o.t==='obs'&&OBS[o.kind].big))?[2,2]:[1,1];
+const DIM=o=>o.t==='barn'||o.t==='cafe'?[3,2]:(o.t==='m'||o.t==='pen'||o.t==='shop'||o.t==='house'||(o.t==='obs'&&OBS[o.kind].big))?[2,2]:[1,1];
 function occMap(skip){const m={};for(const k in S.tiles){if(k===skip)continue;const[x,y]=k.split(',').map(Number),[w,h]=DIM(S.tiles[k]);for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)m[(x+dx)+','+(y+dy)]=k;}return m;}
 function fits(x,y,d,m){const b=S.b;if(x<0||y<b.y0||x+d[0]>b.x1||y+d[1]>b.y1)return false;for(let dy=0;dy<d[1];dy++)for(let dx=0;dx<d[0];dx++)if(m[(x+dx)+','+(y+dy)])return false;return true;}
 function spotNear(k,d,skip){const m=occMap(skip),[x,y]=k.split(',').map(Number);for(let dy=0;dy<d[1];dy++)for(let dx=0;dx<d[0];dx++)if(fits(x-dx,y-dy,d,m))return(x-dx)+','+(y-dy);return null;}
@@ -79,6 +79,12 @@ function migrate(){if(S.map===2)return;const old=S.tiles,big=[];S.tiles={};
 function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.level),S.genRows||0),x1:COLS};migrate();
   for(const k in S.tiles)if(S.tiles[k].t==='mail')delete S.tiles[k];
   countLand();
+  /* Hofcafé: nur gültige Möbel im Raster, nur gültige Gäste */
+  if(S.cafe){const c=S.cafe;if(typeof c!=='object'||Array.isArray(c))delete S.cafe;else{const f={};
+    if(c.f&&typeof c.f==='object')for(const k in c.f){const[x,y]=k.split(',').map(Number);
+      if(CAFE.furn[c.f[k]]&&Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<CAFE.cols&&y>=0&&y<CAFE.rows)f[x+','+y]=c.f[k];}
+    c.f=f;const seen={};c.g=(Array.isArray(c.g)?c.g:[]).filter(g=>g&&typeof g.k==='string'&&CAFE.furn[f[g.k]]==='stuhl'&&!seen[g.k]&&(seen[g.k]=1)&&ITEM[g.w]&&Number.isInteger(g.p)&&g.p>=0&&g.p<18).slice(0,18);
+    c.next=Number.isFinite(c.next)?c.next:0;}}
   /* Futter im Trog muss eine Liste aus Tierzahlen sein (siehe tickPen) */
   for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);
     if('st' in o&&((o.t!=='pen'&&o.t!=='m')||(o.st!==2&&o.st!==3)))delete o.st;}
@@ -191,18 +197,19 @@ function orderable(){/* nur Freigeschaltetes, Waren aus Gebäuden nur, wenn das 
   for(const k in ANIMALS)if(own['a_'+k])a.push([ANIMALS[k].out,'g']);
   for(const k in TREES)if(own['t_'+k])a.push([k,'g']);
   for(const k in WOOD)if(unlocked(WOOD[k].lv,'w_'+k))a.push([WOOD[k].out,'x']);  /* Stämme: nur als Zutat, nicht selbst bestellt */
-  for(const k in REC)if(unlocked(REC[k].lv,'r_'+k)&&!REC[k].feed&&!REC[k].moebel&&own['m_'+REC[k].m]&&Object.keys(REC[k].in).every(i=>CROPS[i]||a.some(x=>x[0]===i)))a.push([k,'p']);return a;}
+  for(const k in REC)if(unlocked(REC[k].lv,'r_'+k)&&!REC[k].feed&&!REC[k].moebel&&!REC[k].cafe&&own['m_'+REC[k].m]&&Object.keys(REC[k].in).every(i=>CROPS[i]||a.some(x=>x[0]===i)))a.push([k,'p']);return a;}
 function makeOrder(){const pool=orderable().filter(x=>x[1]!=='x');const r=Math.random();let cnt=r<.5?1:r<.85?2:3;cnt=Math.min(cnt,pool.length);
   const need={};let total=0;while(Object.keys(need).length<cnt){const[p,ty]=pool[rnd(0,pool.length-1)];if(need[p])continue;
     const q=ty==='c'?rnd(4,10):ty==='g'?rnd(2,5):rnd(1,3);need[p]=q;total+=q*ITEM[p].v;}
   const coins=Math.round(total*1.3)+3;return{need,coins,xp:Math.round(coins*ORDER_XP)+2};}
 function tickOrders(t){let ch=false;S.orders.forEach((o,i)=>{if(o.next!=null&&t>=o.next){S.orders[i]=makeOrder();ch=true;}});return ch;}
 function tickAll(){const t=now();let ch=false;if(S.job&&t>=S.job.end){const o=S.tiles[S.job.k];if(o&&o.t==='obs')o.done=1;S.job=null;ch=true;}for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')ch=tickPen(o,t)||ch;else if(o.t==='m')ch=tickMach(o,t)||ch;}
-  ch=tickOrders(t)||ch;return ch;}
+  ch=tickOrders(t)||ch;if(typeof tickCafe==='function')ch=tickCafe(t)||ch;return ch;}
 
 /* ---------- Level ---------- */
 /* Was mit Level l neu dazukommt (ohne das, was der Hof schon vor dem Levelplan hatte) */
-function unlocksAt(l){const a=[],fr=k=>!!(S.frei&&S.frei[k]);if(SHOP.lv===l&&!fr('laden'))a.push(['m_laden',SHOP.n]);for(const k in CROPS)if(CROPS[k].lv===l&&!fr(k))a.push([k,CROPS[k].n]);
+function unlocksAt(l){const a=[],fr=k=>!!(S.frei&&S.frei[k]);if(SHOP.lv===l&&!fr('laden'))a.push(['m_laden',SHOP.n]);
+  for(const[sl,n]of CAFE.seats)if(sl===l)a.push(['hofcafe',sl===CAFE.lv?CAFE.n:CAFE.n+': '+n+' Sitzplätze']);for(const k in CROPS)if(CROPS[k].lv===l&&!fr(k))a.push([k,CROPS[k].n]);
   for(const k in ANIMALS)if(ANIMALS[k].lv===l&&!fr('a_'+k))a.push([k,ANIMALS[k].pen]);
   for(const k in TREES)if(TREES[k].lv===l&&!fr('t_'+k))a.push([k+'_bf',TREES[k].tn]);
   for(const k in WOOD)if(WOOD[k].lv===l&&!fr('w_'+k))a.push([k,WOOD[k].n+' (Waldbaum)']);

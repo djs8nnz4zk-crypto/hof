@@ -23,7 +23,9 @@ function openBuild(){openSheet('Bauen',()=>{
   if(buildCat==='baeume'||buildCat==='tiere')for(const k of Object.keys(TREES).sort((x,y)=>TREES[x].lv-TREES[y].lv)){const T=TREES[k];if((T.cat==='tiere')!==(buildCat==='tiere'))continue;h+=row(k+'_bf',T.tn,'Trägt alle '+dur(T.t)+' 3 '+T.n+', immer wieder',T.c,T.lv,'tree:'+k,'t_'+k);}
   if(buildCat==='baeume')for(const k in WOOD){const W=WOOD[k];h+=row(k,W.n+' (Waldbaum)','Wächst in '+dur(W.t)+' heran, gibt beim Fällen '+W.q+' '+ITEM[W.out].n+'. Wächst nicht nach.',W.c,W.lv,'wald:'+k,'w_'+k);}
   if(buildCat==='gebaeude'){h+=row('m_laden',SHOP.n,'Regal füllen, das Dorf kauft ein',SHOP.c,SHOP.lv,'shop','laden');
-    for(const k of Object.keys(MACH).sort((x,y)=>MACH[x].lv-MACH[y].lv)){const m=MACH[k];const rs=Object.keys(REC).filter(r=>REC[r].m===k).sort((x,y)=>REC[x].lv-REC[y].lv).map(r=>REC[r].n).slice(0,3).join(', ');h+=row('m_'+k,m.n,rs,m.c,m.lv,'m:'+k,'m_'+k);}}
+    for(const k of Object.keys(MACH).sort((x,y)=>MACH[x].lv-MACH[y].lv)){const m=MACH[k];const rs=Object.keys(REC).filter(r=>REC[r].m===k).sort((x,y)=>REC[x].lv-REC[y].lv).map(r=>REC[r].n).slice(0,3).join(', ');h+=row('m_'+k,m.n,rs,m.c,m.lv,'m:'+k,'m_'+k);}
+    if(Object.values(S.tiles).some(o=>o.t==='cafe'))h+=`<div class="row">${ic('hofcafe')}<div class="tx"><b>${CAFE.n}</b><small>Steht schon auf deinem Hof</small></div></div>`;
+    else h+=row('hofcafe',CAFE.n,'Gäste bewirten, mit 2 Tischen und 4 Stühlen',CAFE.c,CAFE.lv,'cafe','cafe');}
   if(buildCat!=='land')h+='<p class="hint">Gatter und Gebäude brauchen 2×2 freie Felder. Umstellen geht später jederzeit.</p>';
   return h;});}
 function openCrops(){openSheet('Was säen?',()=>{
@@ -103,7 +105,7 @@ function openHouse(){resetArm=false;openSheet('Dein Wohnhaus',()=>{const z=S.st|
   const lb=S.lastBackup?new Date(S.lastBackup).toLocaleDateString('de-DE'):'noch keine';
   const p=me(),many=players().length>1;
   return`<div class="row">${ic('npc'+p.b)}<div class="tx"><b>${many?'Hof von '+p.n:p.n}</b><small>${many?players().length+' Spieler auf diesem Gerät':'Hier können auch andere mit eigenem Hof spielen'}</small></div><button class="btn sec" data-a="players">Spieler</button></div>`+
-  '<p><b>Deine Hofstatistik</b></p>'+row('Level',S.level)+row('Münzen verdient',z.muenzen||0)+row('Aufträge erledigt',z.auftraege||0)+row('Ernten eingebracht',z.ernten||0)+row('Produkte eingesammelt',z.produkte||0)+row('Kisten im Hofladen verkauft',z.verkauft||0)+row('Hindernisse weggeräumt',z.geraeumt||0)+row('Hof besteht seit',d)+tempo(row)+
+  '<p><b>Deine Hofstatistik</b></p>'+row('Level',S.level)+row('Münzen verdient',z.muenzen||0)+row('Aufträge erledigt',z.auftraege||0)+row('Ernten eingebracht',z.ernten||0)+row('Produkte eingesammelt',z.produkte||0)+row('Kisten im Hofladen verkauft',z.verkauft||0)+row('Hindernisse weggeräumt',z.geraeumt||0)+(z.gaeste?row('Gäste im Café bewirtet',z.gaeste):'')+row('Hof besteht seit',d)+tempo(row)+
   `<p><b>Sicherung</b></p>${row('Letzte Sicherung',lb)}<p class="hint">${storeHint()}</p>
   <div class="acts"><button class="btn" data-a="backup">Sicherung speichern</button><button class="btn sec" data-a="restore">Sicherung laden</button></div>
   <p><b>Mehr</b></p><div class="acts"><button class="btn" data-a="help">So geht das Spiel</button><button class="btn" data-a="playmenu">Spielzeit einstellen</button><button class="btn sec" data-a="transfer">Spielstand übertragen</button><button class="btn sec" data-a="move">Haus umstellen</button></div>
@@ -173,6 +175,7 @@ function openHelp(){openSheet('So geht das Spiel',()=>`
   <p><b>Felder:</b> leeres Feld antippen, Saat wählen, dann über weitere Felder wischen. Reife Felder antippen oder darüberwischen. Samen kosten nichts.</p>
   <p><b>Tiere:</b> leben im Gatter. Füttern, warten, einsammeln. Futter kommt aus der Futtermühle. Weitere Tiere kaufst du, indem du das Gatter antippst, bis zu 6 pro Gatter.</p>
   <p><b>Gebäude:</b> Zutaten einreihen, fertige Ware einsammeln.</p>
+  <p><b>Hofcafé:</b> Gäste setzen sich an die Tische und wünschen sich etwas. Am Tresen unten servierst du es. Unter „Einrichten“ stellst du Tische und Stühle aus der Schreinerei auf; ein Stuhl direkt neben einem Tisch ist ein Sitzplatz.</p>
   <p><b>Ausbauen:</b> Gebäude und Gatter haben drei Stufen. Jede Stufe kostet Münzen, sieht anders aus und arbeitet schneller. Den Knopf findest du unten im Fenster.</p>
   <p><b>Bäume und Beerensträucher:</b> einmal pflanzen, immer wieder ernten. <b>Waldbäume</b> wachsen einmal heran und werden gefällt; die Stämme gehen ins Sägewerk.</p>
   <p><b>Land:</b> Hindernisse antippen und wegräumen: sofort gegen Münzen oder kostenlos mit Zeit.</p>
@@ -195,6 +198,7 @@ const ACT={
   build(v){if(v==='path'){const here=cur&&!occMap()[cur];closeSheet();tool=null;pathTool=true;if(here&&placePath(cur))save(true);cur=null;render();return;}
     let cost,obj;if(v==='field'){cost=fieldCost();obj={t:'field',crop:null,end:0};}
     else if(v==='shop'){cost=SHOP.c;obj={t:'shop',slots:Array(SHOP.start).fill(null)};}
+    else if(v==='cafe'){if(Object.values(S.tiles).some(o=>o.t==='cafe'))return;cost=CAFE.c;obj={t:'cafe'};}
     else if(v.startsWith('wald:')){const a=v.slice(5);cost=WOOD[a].c;obj={t:'wald',kind:a,end:now()+WOOD[a].t*MIN};}
     else if(v.startsWith('tree:')){const a=v.slice(5);cost=TREES[a].c;obj={t:'tree',kind:a,start:now()};}
     else if(v.startsWith('pen:')){const a=v.slice(4);cost=ANIMALS[a].pc;obj={t:'pen',animal:a,n:2,fed:[],end:0,ready:0};}
@@ -202,7 +206,7 @@ const ACT={
     if(S.coins<cost){toast('Dafür fehlen dir '+(cost-S.coins)+' Münzen.');return;}
     const z=DIM(obj),here=cur&&!occMap()[cur],k=here?spotNear(cur,z):findSpot(z);
     if(!k){toast(here&&z[0]>1?'Hier ist zu wenig Platz. Gebäude brauchen 2×2 freie Felder.':'Kein freier Platz. Räume erst etwas Land frei.');return;}
-    S.coins-=cost;S.tiles[k]=obj;cur=null;closeSheet();done();},
+    S.coins-=cost;S.tiles[k]=obj;if(obj.t==='cafe')cafeStart();cur=null;closeSheet();done();},
   plant(v){if(plant(cur,v)){tool=emptyField()?v:null;closeSheet();done();}},
   rand(v){setRand(v);drawSheet();},
   bcat(v){buildCat=v;$('#sheetBody').scrollTop=0;drawSheet();},

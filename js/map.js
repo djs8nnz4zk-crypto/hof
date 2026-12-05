@@ -39,6 +39,7 @@ function tileView(k,o,t){
   if(o.t==='mail')return['house',ic('post','big')];
   if(o.t==='house')return['house',ic('haus','big')];
   if(o.t==='barn')return['house',ic('scheune','big')];
+  if(o.t==='cafe'){const n=cafeWaiting();return['house',ic('hofcafe','big')+(n?`<span class="badge">${n}</span>`:'')];}
   if(o.t==='board'){const n=S.orders.filter(x=>x.need&&can(x.need)).length;return['house'+(n?' ripe':''),ic('tafel','big')+(n?`<span class="badge">${n}</span>`:'')];}
   if(!MACH[o.kind])return['grass',''];
   let h='<div class="body">'+ic(stageImg('m_'+o.kind,o),'big')+'</div>';const dn=Object.keys(o.done).length;
@@ -112,6 +113,7 @@ function tapTile(k){
   if(o&&o.t==='obs'){clearObs(k);return;}
   if(o&&o.t==='house'){cur=k;openHouse();return;}
   if(o&&o.t==='barn'){cur=k;openStore();return;}
+  if(o&&o.t==='cafe'){cur=k;openCafe();return;}
   if(o&&o.t==='board'){cur=k;openOrders();return;}
   if(!o){if(pathTool){if(placePath(k))done();return;}if(tool){tool=null;render();return;}cur=k;openBuild();return;}
   if(o.t==='path'){cur=k;openPath();return;}

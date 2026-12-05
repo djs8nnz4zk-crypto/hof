@@ -173,8 +173,18 @@ const REC={
   kiefernregal:{n:'Kiefernregal',e:'🗄️',m:'schreinerei',lv:57,in:{kiefernbrett:4,kiefernbalken:1},t:180,moebel:1},
   eisenbahn:{n:'Holzeisenbahn',e:'🚂',m:'schreinerei',lv:57,in:{birkenbrett:4},t:180},
   /* Schritt 7.6: Kaffee */
-  roestkaffee:{n:'Röstkaffee',e:'☕',m:'roesterei',lv:59,in:{kaffeekirsche:3},t:90}
+  roestkaffee:{n:'Röstkaffee',e:'☕',m:'roesterei',lv:59,in:{kaffeekirsche:3},t:90},
+  /* Nur fürs Hofcafé (cafe: nicht in Aufträgen) */
+  kaffee:{n:'Kaffee',e:'☕',m:'roesterei',lv:59,in:{roestkaffee:1},t:10,cafe:1},
+  milchkaffee:{n:'Milchkaffee',e:'☕',m:'roesterei',lv:60,in:{roestkaffee:1,milch:1},t:15,cafe:1}
 };
+/* Hofcafé (Schritt 7.7): 3×2 Felder wie die Scheune. Innen ein Raster (cols × rows) für Tische und Stühle aus der
+   Schreinerei. Ein Stuhl oder eine Bank direkt neben einem Tisch ist ein Sitzplatz; wie viele genutzt werden, hängt
+   vom Level ab (seats: [ab Level, Plätze]). Gäste sind die 18 Dorfleute, sie warten nie ungeduldig. */
+const CAFE={n:'Hofcafé',lv:59,c:5000,cols:10,rows:4,seats:[[59,4],[65,6],[75,8],[85,10],[95,12]],
+  furn:{eichentisch:'tisch',birkenstuhl:'stuhl',kiefernbank:'stuhl',kiefernregal:'regal'},
+  menu:['kaffee','milchkaffee','schokomilch','milch','ksaft','tsaft','esaft','kkuchen','kukuchen','apfelkuchen','kirschkuchen',
+    'schokokuchen','speckburger','kaeseburger','sojaburger','hofburger','obstsalat','salatteller']};
 /* Gemeinsames Verzeichnis aller Waren mit Name, Platzhalter und Wert */
 const ITEM={};
 for(const k in CROPS) ITEM[k]={n:CROPS[k].n,e:CROPS[k].e,v:CROPS[k].v};

@@ -236,3 +236,38 @@ p{margin:0}
   #timeup .box{max-height:92vh;overflow:auto;padding:14px 18px;gap:6px}
   #timeup .ic{width:64px;height:64px}
 }
+/* Hofcafé (Schritt 7.7): eigene Ansicht über der Karte, unter Fenstern (20) und Meldungen (30) */
+#cafe{position:fixed;inset:0;z-index:15;display:none;flex-direction:column;background:var(--wood-dk);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#cafe.on{display:flex}
+.ctop{display:flex;align-items:center;gap:10px;padding:8px 12px;color:#fff}
+.ctop b{font-size:19px}.ctop span{flex:1;opacity:.85}
+.ctop .btn{padding:6px 14px}
+#cafe .x{width:36px;height:36px;border-radius:50%;border:0;background:var(--cream);color:var(--ink);font-weight:800;font-size:16px;flex:none}
+.cscroll{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;display:flex;-webkit-overflow-scrolling:touch}
+.croom{position:relative;height:100%;aspect-ratio:3/2;flex:none;margin:0 auto;background:url(../img/cafe_innen.png) center/100% 100% no-repeat}
+.cf{position:absolute;width:9.4%;height:12.75%;padding:0;border:0;background:none}
+.cf>.ic{position:absolute;left:-18%;bottom:0;width:136%;height:auto}
+.cf.tisch>.ic{left:-14%;width:128%;bottom:-6%}
+.cf.regal>.ic{left:-22%;width:144%;bottom:6%}
+.cf.on{outline:3px solid var(--ok);outline-offset:-2px;border-radius:10px;background:rgba(120,220,90,.3)}
+.croom.edit .cf:not(.frei){background:rgba(255,255,255,.12);border-radius:10px}
+.cf.frei{border:2px dashed rgba(255,255,255,.45);border-radius:10px}
+.cf.frei.ziel{border-color:var(--ok);background:rgba(120,220,90,.18)}
+.gast{position:absolute;left:-28%;bottom:10%;width:156%;pointer-events:none}
+.gast .ic{width:100%;height:auto}
+.gast.l,.cf.sp>.ic{transform:scaleX(-1)}
+.wunsch{position:absolute;left:34%;bottom:150%;width:82%;aspect-ratio:1;pointer-events:none}
+.wunsch.l{left:-16%}
+.wunsch .ic{position:absolute;inset:0;width:100%;height:100%}
+.wunsch .ic+.ic{inset:16% 18% 26% 18%;width:64%;height:58%;object-fit:contain}
+.cpanel{background:var(--cream);border-top:4px solid var(--wood);padding:10px 14px;max-height:38%;overflow-y:auto}
+.cpanel p{margin:4px 0 8px}
+.clist .row .btn{padding:6px 12px;flex:none}
+.clist .row .x{margin-left:6px;width:30px;height:30px;font-size:13px;background:#ecd9a6}
+.cfloat{z-index:16}
+@media (orientation:landscape) and (max-height:600px){
+  #cafe{display:none;grid-template:auto 1fr/1fr minmax(240px,34%)}
+  #cafe.on{display:grid}
+  .ctop{grid-column:1/3}
+  .cpanel{max-height:none;border-top:0;border-left:4px solid var(--wood)}
+}
