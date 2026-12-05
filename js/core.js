@@ -39,7 +39,7 @@ function dayAdd(i,n){if(!S.st)S.st={seit:now()};const t=S.st.tag&&typeof S.st.ta
   if(!Array.isArray(t[k])){t[k]=[0,0];const ks=Object.keys(t).sort();while(ks.length>60)delete t[ks.shift()];}t[k][i]=(+t[k][i]||0)+(+n||0);}
 /* Ist etwas freigeschaltet? Level erreicht oder aus der Zeit vor dem Levelplan schon frei (S.frei).
    Schlüssel: Pflanze = id, Tiere a_, Bäume t_, Gebäude m_, Rezepte r_ */
-function newLv(k){const[p,id]=k.includes('_')?[k.slice(0,2),k.slice(2)]:['',k];
+function newLv(k){if(k==='laden')return SHOP.lv;const[p,id]=k.includes('_')?[k.slice(0,2),k.slice(2)]:['',k];
   const o=p==='a_'?ANIMALS[id]:p==='t_'?TREES[id]:p==='m_'?MACH[id]:p==='r_'?REC[id]:CROPS[id];return o?o.lv:999;}
 const unlocked=(lv,k,s=S)=>lv<=s.level||!!(s.frei&&s.frei[k]);
 /* Größen in Feldern: Scheune 3×2, Gebäude, Ställe, Hofladen, Wohnhaus und Auftragstafel 2×2, alles andere 1×1 */
@@ -95,17 +95,23 @@ function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.l
      (Einmal umbenannt: OLD_SAVE wird gelesen, solange unter SAVE noch nichts liegt, und bleibt als Kopie liegen.)
    - Ändert sich das Format, SAVE_V erhöhen und in MIGR einen Schritt von der alten Fassung eintragen.
    - IDs in data.js (Pflanzen, Waren, Gebäude …) nie umbenennen oder löschen, ohne einen MIGR-Schritt. */
-const SAVE_V=3;
-/* Freischalt-Level bis November 2026 (vor dem Levelplan), nur für MIGR 2 → 3 */
+const SAVE_V=4;
+/* Frühere Freischalt-Level, nur für die Migration: OLD_LV bis November 2026 (MIGR 2 → 3),
+   LV3 = Levelplan vom 04.12.2026, bevor die ersten Level gestreckt wurden (MIGR 3 → 4) */
+const LV3='laden:1 weizen:1 mais:1 karotte:2 soja:3 zuckerrohr:6 kuerbis:10 kartoffel:15 erdbeere:22 tomate:27 a_huhn:1 a_kuh:3 a_schwein:8 a_schaf:19 a_ziege:32 t_apfel:4 t_kirsche:10 t_birne:19 t_pflaume:24 t_kakao:34 m_muehle:1 m_baeckerei:2 m_molkerei:4 m_zuckermuehle:7 m_popcorn:11 m_grill:13 m_kuchenofen:20 m_webstuhl:25 m_saftpresse:32 m_einkochen:9 m_schoko:39 r_hfutter:1 r_kfutter:3 r_sfutter:8 r_schfutter:19 r_zfutter:32 r_brot:2 r_maisbrot:5 r_sahne:4 r_butter:6 r_kaese:8 r_zkaese:35 r_zucker:7 r_sirup:13 r_keks:14 r_popcorn:11 r_bpopcorn:16 r_spiegelei:13 r_ofenkartoffel:16 r_kkuchen:20 r_kukuchen:22 r_schal:25 r_pullover:28 r_ksaft:32 r_tsaft:33 r_esaft:36 r_marmelade:23 r_muffin:9 r_apfelkuchen:12 r_kirschkuchen:17 r_schokomuffin:36 r_schokokuchen:40 r_apfelmus:9 r_kuerbissuppe:12 r_kirschmarmelade:14 r_kartoffeleintopf:18 r_birnenglas:20 r_pflaumenmus:26 r_schokomilch:37 r_schokolade:39 r_pralinen:40 r_bohneneintopf:29';
 const OLD_LV='weizen:1 mais:1 karotte:3 soja:5 zuckerrohr:7 kuerbis:9 kartoffel:11 erdbeere:13 tomate:15 a_huhn:1 a_kuh:4 a_schwein:8 a_schaf:12 a_ziege:16 t_apfel:6 t_kirsche:9 t_birne:12 t_pflaume:14 t_kakao:17 m_muehle:1 m_baeckerei:2 m_molkerei:5 m_zuckermuehle:7 m_popcorn:9 m_grill:10 m_kuchenofen:12 m_webstuhl:14 m_saftpresse:16 m_einkochen:8 m_schoko:18 r_hfutter:1 r_kfutter:4 r_sfutter:8 r_schfutter:12 r_zfutter:16 r_brot:2 r_maisbrot:6 r_sahne:5 r_butter:6 r_kaese:8 r_zkaese:17 r_zucker:7 r_sirup:10 r_keks:10 r_popcorn:9 r_bpopcorn:11 r_spiegelei:10 r_ofenkartoffel:11 r_kkuchen:12 r_kukuchen:13 r_schal:14 r_pullover:15 r_ksaft:16 r_tsaft:16 r_esaft:17 r_marmelade:13 r_muffin:8 r_apfelkuchen:9 r_kirschkuchen:11 r_schokomuffin:17 r_schokokuchen:18 r_apfelmus:8 r_kuerbissuppe:9 r_kirschmarmelade:10 r_kartoffeleintopf:11 r_birnenglas:12 r_pflaumenmus:14 r_schokomilch:17 r_schokolade:18 r_pralinen:19 r_bohneneintopf:15';
 const MIGR={
   /* 1 → 2: Futter im Trog war eine Zahl; jetzt merkt sich jede Portion, für wie viele Tiere sie reicht */
   1:s=>{for(const k in s.tiles){const o=s.tiles[k];if(o&&o.t==='pen'&&!Array.isArray(o.fed)){
     const f=Math.max(0,Math.min(MAXFEED,Math.floor(Number(o.fed)||0)));o.fed=Array(f).fill(o.n);}}},
   /* 2 → 3: Der Levelplan schiebt vieles auf spätere Level. Was der Hof schon freigeschaltet hatte, bleibt frei (s.frei). */
-  2:s=>{const L=Number(s.level)||1,f={};for(const x of OLD_LV.split(' ')){const[k,v]=x.split(':');if(+v<=L&&!unlocked(newLv(k),k,{level:L}))f[k]=1;}
-    if(Object.keys(f).length)s.frei=f;}
+  2:s=>keepFree(s,OLD_LV),
+  /* 3 → 4: Die ersten Level sind gestreckt (Level 1 nur Felder). Auch hier bleibt Freigeschaltetes frei. */
+  3:s=>keepFree(s,LV3)
 };
+function keepFree(s,table){const L=Number(s.level)||1,f=s.frei&&typeof s.frei==='object'&&!Array.isArray(s.frei)?s.frei:{};
+  for(const x of table.split(' ')){const[k,v]=x.split(':');if(+v<=L&&!unlocked(newLv(k),k,{level:L}))f[k]=1;}
+  if(Object.keys(f).length)s.frei=f;}
 /* Spielstände enthalten nur Zahlen, Wahrheitswerte, null und kurze Texte aus Buchstaben, Ziffern und
    wenigen Satzzeichen. Alles andere (z. B. spitze Klammern) wird abgelehnt: so kann ein präparierter
    Code kein Skript in die Seite schleusen. */
@@ -195,7 +201,7 @@ function tickAll(){const t=now();let ch=false;if(S.job&&t>=S.job.end){const o=S.
 
 /* ---------- Level ---------- */
 /* Was mit Level l neu dazukommt (ohne das, was der Hof schon vor dem Levelplan hatte) */
-function unlocksAt(l){const a=[],fr=k=>!!(S.frei&&S.frei[k]);for(const k in CROPS)if(CROPS[k].lv===l&&!fr(k))a.push([k,CROPS[k].n]);
+function unlocksAt(l){const a=[],fr=k=>!!(S.frei&&S.frei[k]);if(SHOP.lv===l&&!fr('laden'))a.push(['m_laden',SHOP.n]);for(const k in CROPS)if(CROPS[k].lv===l&&!fr(k))a.push([k,CROPS[k].n]);
   for(const k in ANIMALS)if(ANIMALS[k].lv===l&&!fr('a_'+k))a.push([k,ANIMALS[k].pen]);
   for(const k in TREES)if(TREES[k].lv===l&&!fr('t_'+k))a.push([k+'_bf',TREES[k].tn]);
   for(const k in MACH)if(MACH[k].lv===l&&!fr('m_'+k))a.push(['m_'+k,MACH[k].n]);

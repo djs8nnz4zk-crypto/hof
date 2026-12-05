@@ -22,7 +22,7 @@ function openBuild(){openSheet('Bauen',()=>{
   if(buildCat==='tiere')for(const k in ANIMALS){const a=ANIMALS[k];h+=row(k,a.pen,'Gatter mit 2 Tieren, Platz für '+MAXANI+'. Liefert '+ITEM[a.out].n,a.pc,a.lv,'pen:'+k,'a_'+k);}
   if(buildCat==='baeume')for(const k in TREES){const T=TREES[k];h+=row(k+'_bf',T.tn,'Trägt alle '+dur(T.t)+' 3 '+T.n+', immer wieder',T.c,T.lv,'tree:'+k,'t_'+k);}
   if(buildCat==='gebaeude'){h+=row('m_laden',SHOP.n,'Regal füllen, das Dorf kauft ein',SHOP.c,SHOP.lv,'shop','laden');
-    for(const k of Object.keys(MACH).sort((x,y)=>MACH[x].lv-MACH[y].lv)){const m=MACH[k];const rs=Object.keys(REC).filter(r=>REC[r].m===k).map(r=>REC[r].n).slice(0,3).join(', ');h+=row('m_'+k,m.n,rs,m.c,m.lv,'m:'+k,'m_'+k);}}
+    for(const k of Object.keys(MACH).sort((x,y)=>MACH[x].lv-MACH[y].lv)){const m=MACH[k];const rs=Object.keys(REC).filter(r=>REC[r].m===k).sort((x,y)=>REC[x].lv-REC[y].lv).map(r=>REC[r].n).slice(0,3).join(', ');h+=row('m_'+k,m.n,rs,m.c,m.lv,'m:'+k,'m_'+k);}}
   if(buildCat!=='land')h+='<p class="hint">Gatter und Gebäude brauchen 2×2 freie Felder. Umstellen geht später jederzeit.</p>';
   return h;});}
 function openCrops(){openSheet('Was säen?',()=>{
@@ -42,7 +42,7 @@ function openMach(){const o0=S.tiles[cur];openSheet(MACH[o0.kind].n,()=>{const o
   let h='<div class="q">';for(let i=0;i<MAXQ;i++){const r=o.queue[i];h+=`<span class="${r?'f':''}">${r?ic(r):''}</span>`;}
   h+=`</div><p>${o.queue.length?'In Arbeit: <b>'+ITEM[o.queue[0]].n+'</b>, fertig in '+fmt(o.end-t)+' · '+o.queue.length+' von '+MAXQ+' Plätzen belegt':'Die Maschine ist frei. Du kannst bis zu '+MAXQ+' Aufträge einreihen.'}</p>`;
   const dn=Object.keys(o.done);if(dn.length)h+=`<div class="acts"><button class="btn" data-a="cmach">Einsammeln: ${dn.map(r=>o.done[r]+'× '+ITEM[r].n).join(', ')}</button></div>`;
-  for(const k in REC){const r=REC[k];if(r.m!==o.kind)continue;const lock=!unlocked(r.lv,'r_'+k);
+  for(const k of Object.keys(REC).sort((x,y)=>REC[x].lv-REC[y].lv)){const r=REC[k];if(r.m!==o.kind)continue;const lock=!unlocked(r.lv,'r_'+k);
     h+=`<div class="row" ${lock?'style="opacity:.55"':''}>${ic(k)}<div class="tx"><b>${r.q>1?r.q+'× ':''}${r.n} · ${dur(prodMin(o,r.t))}</b><small>${lock?'ab Level '+r.lv:needs(r.in)}</small></div>${lock?'':`<button class="btn ${can(r.in)&&o.queue.length<MAXQ?'':'off'}" data-a="make" data-v="${k}">Los</button>`}</div>`;}
   return h+`<div class="acts"><button class="btn sec" data-a="move">Umstellen</button></div>`+upgRow(o);});}
 /* Ausbau: eine ruhige Zeile unten im Fenster von Gebäude oder Gatter */
