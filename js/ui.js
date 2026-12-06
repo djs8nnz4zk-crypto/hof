@@ -45,7 +45,9 @@ function openPen(){abArm=false;const o0=S.tiles[cur];openSheet(ANIMALS[o0.animal
   let h=`<div class="row">${ic(o.animal)}<div class="tx"><b>${o.n} ${o.n===1?a.n:a.pl}</b><small>${ITEM[a.out].n} alle ${dur(prodMin(o,a.t))} pro Fütterung</small></div></div>`;
   h+=`<p>Im Trog: <b>${o.fed.length} von ${MAXFEED}</b> Portionen${o.fed.length?' · nächste '+ITEM[a.out].n+' in '+fmt(o.end-t):''}</p>`;
   h+=`<p>${needs({[a.feed]:o.n})}</p>`;
+  const kurz=penShort(o);if(kurz)h+=`<p class="hint">Nicht alle Tiere fressen bei den Portionen im Trog mit. Nachfüttern kostet ${kurz} ${ITEM[a.feed].n}, du hast ${have(a.feed)}.</p>`;
   h+=`<div class="acts"><button class="btn ${o.fed.length>=MAXFEED||!can({[a.feed]:o.n})?'off':''}" data-a="feed">Füttern</button>`;
+  if(kurz)h+=`<button class="btn ${have(a.feed)?'':'off'}" data-a="nachfeed">Nachfüttern</button>`;
   if(o.ready)h+=`<button class="btn" data-a="cpen">${o.ready} ${ITEM[a.out].n} einsammeln</button>`;
   if(o.n<MAXANI)h+=`<button class="btn sec ${S.coins<a.ac?'off':''}" data-a="buyani">${a.n} kaufen · ${a.ac} Münzen</button>`;
   h+=`<button class="btn sec" data-a="move">Umstellen</button>${abBtn()}</div>`+upgRow(o);
@@ -212,7 +214,7 @@ const hbText=()=>`
   <p><b>Münzen</b> bekommst du für erledigte Aufträge an der Tafel, für Verkäufe im Hofladen, bei jedem Levelaufstieg und manchmal unter Hindernissen.</p>
   <p><b>Erfahrung</b> bekommst du fürs Ernten, Einsammeln, Liefern und Wegräumen. Tippe oben auf den Stern, um zu sehen, was das nächste Level bringt.</p>
   <p><b>Felder:</b> leeres Feld antippen, Saat wählen, dann über weitere Felder wischen. Reife Felder antippen oder darüberwischen. Samen kosten nichts.</p>
-  <p><b>Tiere:</b> leben im Gatter. Füttern, warten, einsammeln. Futter kommt aus der Futtermühle. Weitere Tiere kaufst du, indem du das Gatter antippst, bis zu 6 pro Gatter.</p>
+  <p><b>Tiere:</b> leben im Gatter. Füttern, warten, einsammeln. Futter kommt aus der Futtermühle. Weitere Tiere kaufst du, indem du das Gatter antippst, bis zu 6 pro Gatter. Liegt schon Futter im Trog, nimmst du neue Tiere mit „Nachfüttern“ gleich dazu.</p>
   <p><b>Gebäude:</b> Zutaten einreihen, fertige Ware einsammeln.</p>
   <p><b>Hofcafé:</b> Gäste setzen sich an die Tische und wünschen sich etwas. Am Tresen unten servierst du es. Unter „Einrichten“ stellst du Tische und Stühle aus der Schreinerei auf; ein Stuhl direkt neben einem Tisch ist ein Sitzplatz.</p>
   <p><b>Ausbauen:</b> Gebäude und Gatter haben drei Stufen. Jede Stufe kostet Münzen und sieht anders aus. Gebäude bekommen je Stufe einen Platz mehr, der gleichzeitig arbeitet: auf Stufe 2 zwei Sachen, auf Stufe 3 drei. Gatter arbeiten schneller, was Stunden dauert, braucht aber immer mindestens 3 Stunden. Den Knopf findest du unten im Fenster.</p>
@@ -266,8 +268,12 @@ const ACT={
   feed(){const o=S.tiles[cur],a=ANIMALS[o.animal];if(o.fed.length>=MAXFEED){toast('Der Trog ist voll.');return;}
     if(!can({[a.feed]:o.n})){toast('Es fehlt: '+missing({[a.feed]:o.n})+'. Stell es in der Futtermühle her.');return;}
     add(a.feed,-o.n);if(!o.fed.length)o.end=now()+prodMin(o,a.t)*MIN;o.fed.push(o.n);done();},
+  nachfeed(){const o=S.tiles[cur],a=ANIMALS[o.animal],kurz=penShort(o);if(!kurz)return;
+    let r=have(a.feed);if(!r){toast('Es fehlt: '+ITEM[a.feed].n+'. Stell es in der Futtermühle her.');return;}
+    let used=0;for(let i=0;i<o.fed.length&&r;i++){const d=Math.min(r,Math.max(0,o.n-o.fed[i]));o.fed[i]+=d;r-=d;used+=d;}
+    add(a.feed,-used);toast(used<kurz?'Das Futter hat für einen Teil gereicht. Es fehlen noch '+(kurz-used)+' '+ITEM[a.feed].n+'.':'Jetzt fressen alle Tiere mit.');done();},
   cpen(){collectPen(cur);done();},
-  buyani(){const o=S.tiles[cur],a=ANIMALS[o.animal];if(S.coins<a.ac){toast('Dafür fehlen dir '+(a.ac-S.coins)+' Münzen.');return;}S.coins-=a.ac;o.n++;if(o.fed.length)toast('Das neue Tier frisst ab der nächsten Portion mit.');done();},
+  buyani(){const o=S.tiles[cur],a=ANIMALS[o.animal];if(S.coins<a.ac){toast('Dafür fehlen dir '+(a.ac-S.coins)+' Münzen.');return;}S.coins-=a.ac;o.n++;if(o.fed.length)toast('Mit „Nachfüttern“ frisst das neue Tier gleich mit.');done();},
   make(v){const o=S.tiles[cur],r=REC[v];if(o.run.length+o.queue.length>=MAXQ){toast('Alle '+MAXQ+' Plätze sind belegt.');return;}
     if(!can(r.in)){toast('Es fehlt: '+missing(r.in));return;}
     for(const i in r.in)add(i,-r.in[i]);o.queue.push(v);machFill(o,now());done();},

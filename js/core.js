@@ -236,7 +236,9 @@ window.addEventListener('storage',e=>{if(e.key!==SAVE||saveBlocked||!e.newValue)
   openSheet('Spiel ist noch woanders offen',()=>'<p>Dein Hof wurde gerade in einem anderen Fenster gespeichert. Damit nichts verloren geht, speichert dieses Fenster nicht mehr.</p><div class="acts"><button class="btn" data-a="reload">Neu laden</button></div>',true,true);});
 
 /* ---------- Zeit: alles rechnet mit Endzeitpunkten, läuft also auch bei geschlossener Seite weiter ---------- */
-/* o.fed: eine Zahl je Portion im Trog = Tiere, für die sie bezahlt wurde. Später gekaufte Tiere fressen erst ab der nächsten Portion mit. */
+/* o.fed: eine Zahl je Portion im Trog = Tiere, für die sie bezahlt wurde. Später gekaufte Tiere lassen sich mit
+   „Nachfüttern“ in die schon vorgelegten Portionen nehmen (penShort = fehlendes Futter dafür). */
+const penShort=o=>o.fed.reduce((s,f)=>s+Math.max(0,o.n-f),0);
 /* Ausbaustufe eines Gebäudes oder Gatters (Feld st, fehlt = 1) */
 const stage=o=>o.st===2||o.st===3?o.st:1;
 const upgKey=o=>o.t==='pen'?'a_'+o.animal:'m_'+o.kind;
