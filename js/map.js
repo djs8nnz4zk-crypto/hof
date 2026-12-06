@@ -58,7 +58,7 @@ function tileView(k,o,t){
   if(!MACH[o.kind])return['grass',''];
   let h='<div class="body">'+ic(stageImg('m_'+o.kind,o),'big')+'</div>';const dn=Object.keys(o.done).length;
   if(dn)h+=doneIcons(Object.keys(o.done));
-  if(o.queue.length)h+=`<span class="chip">${fmt(o.end-t)}</span>`;else if(!dn)h+=`<span class="chip">frei</span>`;
+  if(o.run.length)h+=`<span class="chip">${fmt(machEnd(o)-t)}</span>`;else if(!dn)h+=`<span class="chip">frei</span>`;
   return['mach'+(dn?' ripe':''),h];}
 function render(){
   if($('#map').dataset.sig!==mapSig())buildMap();

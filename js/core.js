@@ -123,13 +123,14 @@ function adopt(){const first=S.map!==2;if(!S.b)S.b={y0:0,y1:Math.max(rowsFor(S.l
     c.next=Number.isFinite(c.next)?c.next:0;}}
   /* Lager: nur gültige Gebäude und Gatter, Wege als Anzahl */
   S.lager=(Array.isArray(S.lager)?S.lager:[]).filter(o=>o&&typeof o==='object'&&((o.t==='m'&&MACH[o.kind])||(o.t==='pen'&&ANIMALS[o.animal]))).slice(0,100).map(o=>{
-    if(o.t==='m'){o.queue=[];o.done={};o.end=0;}else{o.n=Math.max(1,Math.min(MAXANI,Math.floor(+o.n)||1));o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);o.ready=0;o.end=0;}
+    if(o.t==='m'){o.queue=[];o.run=[];o.done={};delete o.end;}else{o.n=Math.max(1,Math.min(MAXANI,Math.floor(+o.n)||1));o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);o.ready=0;o.end=0;}
     if('st' in o&&o.st!==2&&o.st!==3)delete o.st;return o;});
   /* Wege im Lager je Art; alte Spielstände hatten nur eine Zahl (Erdwege) */
   {const w=S.wege,n={};if(typeof w==='number')n.erde=w;else if(w&&typeof w==='object')for(const k in WEGE)n[k]=w[k];
     S.wege={};for(const k in WEGE){const v=Math.max(0,Math.floor(+n[k])||0);if(v)S.wege[k]=v;}}
   /* Futter im Trog muss eine Liste aus Tierzahlen sein (siehe tickPen) */
   for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')o.fed=(Array.isArray(o.fed)?o.fed:[]).map(n=>Math.max(0,Math.floor(+n)||0)).slice(0,MAXFEED);
+    if(o.t==='m'&&MACH[o.kind])machNorm(o);
     if(o.t==='path'&&'w' in o&&(o.w==='erde'||!WEGE[o.w]))delete o.w;
     if('st' in o&&((o.t!=='pen'&&o.t!=='m')||(o.st!==2&&o.st!==3)))delete o.st;}
   houseFit();if(S.haus!==undefined&&!HAUS[S.haus])delete S.haus;
@@ -244,9 +245,22 @@ function nextStage(o){const u=UPG[upgKey(o)],s=stage(o);if(!u||s>=3)return null;
 /* Dauer in Minuten mit Ausbaustufe, auf Sekunden gerundet, mindestens 10 Sekunden.
    Lange Sachen (ab 3 Stunden) werden durch Ausbau nie kürzer als 3 Stunden: sonst landen sie in der Mitte (Zeitbänder). */
 const LANG_MIN=180;
-const prodMin=(o,m)=>{const r=Math.max(1/6,Math.round(m*UPG_SPEED[stage(o)]*60)/60);return m>=LANG_MIN?Math.max(LANG_MIN,r):r;};
+const prodMin=(o,m)=>{const sp=o&&o.t==='pen'?UPG_SPEED[stage(o)]:1,r=Math.max(1/6,Math.round(m*sp*60)/60);return m>=LANG_MIN?Math.max(LANG_MIN,r):r;};
 function tickPen(o,t){const d=prodMin(o,ANIMALS[o.animal].t)*MIN;let ch=false;while(o.fed.length&&t>=o.end){o.ready+=o.fed.shift();o.end+=d;ch=true;}return ch;}
-function tickMach(o,t){let ch=false;while(o.queue.length&&t>=o.end){const r=o.queue.shift();o.done[r]=(o.done[r]||0)+REC[r].q;if(o.queue.length)o.end+=prodMin(o,REC[o.queue[0]].t)*MIN;ch=true;}return ch;}
+/* Gebäude: o.run = was gerade gleichzeitig läuft ({r: Rezept, end}), o.queue = was wartet; zusammen höchstens MAXQ.
+   So viele Plätze arbeiten gleichzeitig, wie die Ausbaustufe angibt. Wird ein Platz frei, beginnt dort sofort das
+   nächste aus der Warteschlange, auch wenn das Spiel zu war (gerechnet ab dem Ende des vorigen). */
+const slots=o=>stage(o);
+const machEnd=o=>Math.min(...o.run.map(j=>j.end));
+function machFill(o,t){while(o.run.length<slots(o)&&o.queue.length){const r=o.queue.shift();o.run.push({r,end:t+prodMin(o,REC[r].t)*MIN});}}
+function tickMach(o,t){let ch=false;for(;;){let i=-1;o.run.forEach((j,n)=>{if(j.end<=t&&(i<0||j.end<o.run[i].end))i=n;});if(i<0)break;
+  const j=o.run[i];o.done[j.r]=(o.done[j.r]||0)+REC[j.r].q;
+  if(o.queue.length){const r=o.queue.shift();o.run[i]={r,end:j.end+prodMin(o,REC[r].t)*MIN};}else o.run.splice(i,1);ch=true;}return ch;}
+/* Ältere Stände hatten nur queue (das erste lief bis o.end); prüfen und auf run/queue bringen */
+function machNorm(o){const t=now();if(!Array.isArray(o.run)){const q=Array.isArray(o.queue)?o.queue.filter(r=>REC[r]):[];o.run=[];
+    if(q.length)o.run.push({r:q.shift(),end:Number.isFinite(o.end)?o.end:t});o.queue=q;}
+  o.run=o.run.filter(j=>j&&REC[j.r]&&Number.isFinite(j.end)).slice(0,3);o.queue=(Array.isArray(o.queue)?o.queue:[]).filter(r=>REC[r]);delete o.end;
+  if(!o.done||typeof o.done!=='object'||Array.isArray(o.done))o.done={};o.queue=o.queue.slice(0,Math.max(0,MAXQ-o.run.length));tickMach(o,t);machFill(o,t);}
 function orderable(){/* nur Freigeschaltetes, Waren aus Gebäuden nur, wenn das Gebäude steht */
   const own={};for(const k in S.tiles){const o=S.tiles[k];if(o.t==='pen')own['a_'+o.animal]=1;else if(o.t==='m')own['m_'+o.kind]=1;else if(o.t==='tree')own['t_'+o.kind]=1;}
   const a=[];for(const k in CROPS)if(unlocked(CROPS[k].lv,k))a.push([k,'c']);

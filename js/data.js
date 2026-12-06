@@ -102,10 +102,12 @@ const MACH={
 };
 /* Ausbaustufen: ab welchem Level Stufe 2 und Stufe 3 kommen (Blatt „Levelplan“ der Tabelle,
    die fünf Stufen von Level 20 auf 20–23 verteilt).
-   Jede Stufe macht die Arbeit schneller (Dauer × UPG_SPEED). Preis = Level der Stufe × UPG_PRICE.
+   Gatter: jede Stufe macht die Arbeit schneller (Dauer × UPG_SPEED). Gebäude: jede Stufe gibt einen Platz mehr,
+   der gleichzeitig arbeitet (seit 06.12.2026, vorher auch schneller). Preis = Level der Stufe × UPG_PRICE.
+   Molkerei und Einkochküche Stufe 2 früher (12 und 15 statt 23 und 24): dort ist fast alles lang.
    Tempo und Preise sind vorläufig, eingestellt wird in Schritt 6 (Balance). Hofladen hat keine Stufen. */
-const UPG={a_huhn:[20,62],m_muehle:[20,64],m_baeckerei:[21,66],a_kuh:[22,68],m_molkerei:[23,70],m_zuckermuehle:[22,72],a_schwein:[23,74],
-  m_einkochen:[24,76],m_popcorn:[26,78],m_grill:[28,80],a_schaf:[34,82],m_kuchenofen:[35,84],m_webstuhl:[40,86],a_ziege:[47,88],
+const UPG={a_huhn:[20,62],m_muehle:[20,64],m_baeckerei:[21,66],a_kuh:[22,68],m_molkerei:[12,70],m_zuckermuehle:[22,72],a_schwein:[23,74],
+  m_einkochen:[15,76],m_popcorn:[26,78],m_grill:[28,80],a_schaf:[34,82],m_kuchenofen:[35,84],m_webstuhl:[40,86],a_ziege:[47,88],
   m_saftpresse:[47,90],m_schoko:[54,92],m_saegewerk:[65,94],m_schreinerei:[68,96],m_roesterei:[74,98]};
 /* Waldbäume (Schritt 7.5): stehen frei auf dem Rasen, wachsen einmal heran (t Minuten) und geben beim Fällen
    q Stämme. Danach ist der Platz wieder frei, man pflanzt neu. */
@@ -221,7 +223,12 @@ const REC={
   hkaesekuchen:{n:'Heidelbeer-Käsekuchen',e:'🍰',m:'kuchenofen',lv:96,in:{kaese:1,heidelbeere:2,ei:2,weizen:1},t:300},
   muesli:{n:'Müsliriegel',e:'🥜',m:'baeckerei',lv:97,in:{sonnenblume:1,walnuss:1,heidelbeere:1,honig:1},t:6},
   zbrot:{n:'Zwiebelbrot',e:'🍞',m:'baeckerei',lv:99,in:{weizen:3,zwiebel:2},t:8},
-  torte:{n:'Sonnenacker-Torte',e:'🎂',m:'kuchenofen',lv:100,in:{erdbeere:2,heidelbeere:2,sahne:2,schokolade:1,weizen:2},t:480}
+  torte:{n:'Sonnenacker-Torte',e:'🎂',m:'kuchenofen',lv:100,in:{erdbeere:2,heidelbeere:2,sahne:2,schokolade:1,weizen:2},t:480},
+  /* Popcornmaschine (06.12.2026): drei kurze, ein langes für über Nacht */
+  zpopcorn:{n:'Zuckerpopcorn',e:'🍿',m:'popcorn',lv:18,in:{mais:2,zucker:1},t:1.5},
+  kpopcorn:{n:'Käsepopcorn',e:'🍿',m:'popcorn',lv:21,in:{mais:2,kaese:1},t:6},
+  karpopcorn:{n:'Karamellpopcorn',e:'🍿',m:'popcorn',lv:25,in:{mais:2,karamell:1},t:6},
+  hpopcorn:{n:'Honig-Popcornbällchen',e:'🍿',m:'popcorn',lv:31,in:{mais:3,honig:1,butter:1},t:180}
 };
 /* Hofcafé (Schritt 7.7): 3×2 Felder wie die Scheune. Innen ein Raster (cols × rows) für Tische und Stühle aus der
    Schreinerei. Ein Stuhl oder eine Bank direkt neben einem Tisch ist ein Sitzplatz; wie viele genutzt werden, hängt

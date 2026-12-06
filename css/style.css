@@ -152,6 +152,7 @@ textarea{border:2px solid #ecd9a6;border-radius:10px;padding:6px;background:#fff
 .q{display:flex;gap:5px;flex-wrap:wrap}
 .q span{width:34px;height:34px;border-radius:9px;background:#fff;border:2px dashed #d8c38b;display:grid;place-items:center;font-size:20px}
 .q span.f{border-style:solid;border-color:var(--wood)}
+.q span.on{border-color:var(--ok);background:#eaf7dc}
 .q span img{width:26px;height:26px}
 p{margin:0}
 .hint{font-size:14px;opacity:.85}
